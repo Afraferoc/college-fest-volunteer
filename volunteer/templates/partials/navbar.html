@@ -1,0 +1,51 @@
+<nav class="navbar">
+  <a href="{{ url_for('index') }}" class="navbar-brand">
+    <div class="brand-icon">🚀</div>
+    Volunteer Hub
+  </a>
+
+  <!-- Desktop Nav -->
+  <ul class="navbar-nav" id="desktopNav">
+    {% if current_user and current_user.is_authenticated %}
+      {% if current_user.role == 'volunteer' %}
+        <li><a href="{{ url_for('volunteer.dashboard') }}" class="nav-link {% if request.endpoint == 'volunteer.dashboard' %}active{% endif %}">Dashboard</a></li>
+        <li><a href="{{ url_for('volunteer.activities') }}" class="nav-link {% if request.endpoint == 'volunteer.activities' %}active{% endif %}">Activities</a></li>
+        <li><a href="{{ url_for('volunteer.profile') }}" class="nav-link {% if request.endpoint == 'volunteer.profile' %}active{% endif %}">Profile</a></li>
+      {% elif current_user.role == 'organization' %}
+        <li><a href="{{ url_for('organization.dashboard') }}" class="nav-link {% if request.endpoint == 'organization.dashboard' %}active{% endif %}">Dashboard</a></li>
+        <li><a href="{{ url_for('organization.volunteers') }}" class="nav-link {% if request.endpoint == 'organization.volunteers' %}active{% endif %}">Volunteers</a></li>
+        <li><a href="{{ url_for('organization.attendance') }}" class="nav-link {% if request.endpoint == 'organization.attendance' %}active{% endif %}">Attendance</a></li>
+      {% elif current_user.role == 'admin' %}
+        <li><a href="{{ url_for('admin.dashboard') }}" class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">Admin Panel</a></li>
+      {% endif %}
+    {% else %}
+      <li><a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">Home</a></li>
+      <li><a href="#features" class="nav-link">Features</a></li>
+      <li><a href="#about" class="nav-link">About</a></li>
+    {% endif %}
+  </ul>
+
+  <!-- Right Side -->
+  <div class="navbar-user">
+    {% if current_user and current_user.is_authenticated %}
+      <span class="role-chip">{{ current_user.role | capitalize }}</span>
+      <div class="user-avatar" data-tooltip="{{ current_user.name }}">
+        {{ current_user.name[0] | upper }}
+      </div>
+      <a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm">Logout</a>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm">Login</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Sign Up</a>
+    {% endif %}
+
+    <!-- Hamburger (mobile) -->
+    <button class="hamburger" id="hamburger" aria-label="Menu">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- Mobile sidebar overlay -->
+<div id="sidebarOverlay" style="display:none; position:fixed; inset:0; z-index:850; background:rgba(0,0,0,0.5);" onclick="document.getElementById('sidebar')?.classList.remove('mobile-open'); this.style.display='none';"></div>

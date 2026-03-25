@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ org_name }} — Organization Dashboard | VolunteerHub</title>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/volunteerhub.css') }}" />
+  <style>
+    /* ── Dashboard-specific styles only ── */
+
+    /* Org avatar in hero */
+    .org-avatar-wrap {
+      width: 72px; height: 72px; border-radius: 20px; flex-shrink: 0;
+      background: linear-gradient(135deg,rgba(106,17,203,0.2),rgba(255,65,108,0.15));
+      border: 2px solid rgba(106,17,203,0.3);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: #a76ff0;
+      overflow: hidden; position: relative; cursor: pointer;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    html.light .org-avatar-wrap { color: var(--vh-purple); }
+    .org-avatar-wrap:hover { transform: scale(1.07); box-shadow: 0 0 0 5px rgba(106,17,203,0.15); }
+    .org-avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-hover-overlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.48);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; color: #fff; opacity: 0; transition: opacity 0.2s;
+    }
+    .org-avatar-wrap:hover .avatar-hover-overlay { opacity: 1; }
+
+    /* Two-column layout */
+    .two-col { display: grid; grid-template-columns: 1fr 330px; gap: 22px; align-items: start; }
+    @media (max-width: 1080px) { .two-col { grid-template-columns: 1fr; } }
+
+    /* Positions builder */
+    .pos-section {
+      background: rgba(255,255,255,0.018); border: 1px dashed var(--vh-border);
+      border-radius: 16px; padding: 20px;
+    }
+    html.light .pos-section { background: rgba(106,17,203,0.02); border-color: rgba(106,17,203,0.12); }
+    .pos-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 14px; font-weight: 700; color: var(--vh-muted); }
+    .pos-head i { color: #a76ff0; margin-right: 5px; }
+    html.light .pos-head i { color: var(--vh-purple); }
+    .btn-add-pos {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 15px; border-radius: 10px; cursor: pointer;
+      background: rgba(106,17,203,0.1); border: 1px solid rgba(106,17,203,0.22); color: #a76ff0;
+      font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 700;
+      transition: background 0.2s, transform 0.2s;
+    }
+    html.light .btn-add-pos { color: var(--vh-purple); }
+    .btn-add-pos:hover { background: rgba(106,17,203,0.2); transform: scale(1.04); }
+    .pos-item {
+      background: var(--vh-card2); border: 1px solid var(--vh-border); border-radius: 13px;
+      padding: 16px; margin-bottom: 10px; position: relative;
+      animation: vhFadeUp 0.3s ease;
+    }
+    html.light .pos-item { border-color: rgba(106,17,203,0.08); }
+    .pos-grid { display: grid; grid-template-columns: 2fr 2fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .pos-grid { grid-template-columns: 1fr; } }
+    .btn-rm-pos {
+      position: absolute; top: 11px; right: 11px;
+      width: 26px; height: 26px; border-radius: 50%;
+      background: rgba(255,65,108,0.1); border: 1px solid rgba(255,65,108,0.2); color: var(--vh-pink);
+      font-size: 15px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .btn-rm-pos:hover { background: rgba(255,65,108,0.22); transform: scale(1.12) rotate(90deg); }
+
+    /* ── Create form — full reset to fix styles.css conflicts ── */
+    .create-form { display: flex; flex-direction: column; gap: 18px; }
+    .create-form .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .create-form .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .create-form .form-label { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--vh-muted); }
+    .create-form .input-wrap { position: relative; display: flex; align-items: center; }
+    .create-form .input-icon {
+      position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      font-size: 16px; color: var(--vh-muted); pointer-events: none; z-index: 1;
+      line-height: 1; transition: color 0.2s;
+    }
+    .create-form .input-wrap:focus-within .input-icon { color: var(--vh-purple-m); }
+    .create-form .form-input,
+    .create-form .form-textarea {
+      all: unset;
+      box-sizing: border-box !important;
+      display: block;
+      width: 100%;
+      background: var(--vh-input-bg);
+      border: 1px solid var(--vh-border);
+      border-radius: 11px;
+      color: var(--vh-text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      transition: border-color 0.2s, background 0.35s, box-shadow 0.2s;
+    }
+    .create-form .form-input {
+      padding: 11px 13px 11px 40px;
+      height: 44px;
+    }
+    .create-form .form-textarea {
+      padding: 11px 13px;
+      min-height: 88px;
+      resize: vertical;
+      overflow: auto;
+    }
+    .create-form .form-input::placeholder,
+    .create-form .form-textarea::placeholder { color: var(--vh-muted); opacity: 1; }
+    .create-form .form-input:focus,
+    .create-form .form-textarea:focus {
+      border-color: rgba(106,17,203,0.45);
+      background: rgba(106,17,203,0.04);
+      box-shadow: 0 0 0 3px rgba(106,17,203,0.09);
+    }
+    @media (max-width: 600px) { .create-form .form-row { grid-template-columns: 1fr; } }
+
+    /* Widgets */
+    .widget {
+      background: var(--vh-card); border: 1px solid var(--vh-border);
+      border-radius: 18px; overflow: hidden;
+      transition: background 0.35s, border-color 0.35s, box-shadow 0.3s;
+    }
+    html.light .widget { box-shadow: 0 2px 16px rgba(106,17,203,0.05); }
+    .widget:hover { box-shadow: 0 10px 36px var(--vh-shadow); }
+    .widget-head {
+      padding: 15px 18px 13px; border-bottom: 1px solid var(--vh-border);
+      display: flex; align-items: center; gap: 9px;
+    }
+    .widget-head h3  { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; }
+    .widget-head i   { font-size: 17px; color: #a76ff0; }
+    html.light .widget-head i { color: var(--vh-purple); }
+    .widget-body { padding: 15px 18px; }
+
+    /* Progress bars */
+    .prog-item { margin-bottom: 13px; }
+    .prog-item:last-child { margin-bottom: 0; }
+    .prog-labels { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 5px; }
+    .prog-labels span:last-child { color: var(--vh-muted); }
+    .prog-track { height: 6px; background: var(--vh-border); border-radius: 3px; overflow: hidden; }
+    .prog-fill  { height: 100%; border-radius: 3px; background: var(--vh-grad2); }
+    .prog-fill.alt { background: linear-gradient(90deg, var(--vh-cyan), var(--vh-purple)); }
+    .prog-fill.grn { background: linear-gradient(90deg, var(--vh-green), var(--vh-cyan)); }
+
+    /* Quick actions */
+    .quick-action {
+      display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 10px;
+      cursor: pointer; border: none; background: none; width: 100%; text-align: left;
+      color: var(--vh-text2); font-size: 13px; font-weight: 500;
+      transition: background 0.18s, color 0.18s, transform 0.15s; text-decoration: none;
+    }
+    .quick-action:hover { background: rgba(106,17,203,0.08); color: var(--vh-text); transform: translateX(3px); }
+    html.light .quick-action:hover { color: var(--vh-purple); }
+    .qa-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .qa-icon.purple { background: rgba(106,17,203,0.1); color: #a76ff0; }
+    html.light .qa-icon.purple { color: var(--vh-purple); }
+    .qa-icon.pink   { background: rgba(255,65,108,0.1); color: var(--vh-pink); }
+    .qa-icon.cyan   { background: rgba(0,198,255,0.1);  color: var(--vh-cyan); }
+    html.light .qa-icon.cyan  { color: #0098c8; }
+    .qa-icon.green  { background: rgba(77,217,122,0.1); color: var(--vh-green); }
+    html.light .qa-icon.green { color: #2a9a52; }
+
+    /* Modal tabs */
+    .modal-tabs {
+      display: flex; gap: 4px; padding: 14px 26px 0;
+      position: sticky; top: 62px; background: var(--vh-card); z-index: 1;
+    }
+    .m-tab {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 9px; border-radius: 10px; border: none;
+      background: transparent; color: var(--vh-muted);
+      font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .m-tab.active { background: rgba(106,17,203,0.12); color: #a76ff0; }
+    html.light .m-tab.active { color: var(--vh-purple); }
+    .m-tab:not(.active):hover { background: rgba(255,255,255,0.05); color: var(--vh-text); }
+    html.light .m-tab:not(.active):hover { background: rgba(106,17,203,0.05); }
+    .tab-panel { display: none; animation: vhFadeUp 0.3s ease; }
+    .tab-panel.active { display: block; }
+
+    /* Avatar upload */
+    .av-section { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .av-lg {
+      width: 90px; height: 90px; border-radius: 22px;
+      background: linear-gradient(135deg,rgba(106,17,203,0.18),rgba(255,65,108,0.12));
+      border: 2px solid rgba(106,17,203,0.28);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: #a76ff0; overflow: hidden;
+    }
+    html.light .av-lg { color: var(--vh-purple); }
+    .av-lg img { width: 100%; height: 100%; object-fit: cover; }
+    .drop-zone {
+      width: 100%; border: 2px dashed var(--vh-border); border-radius: 14px;
+      padding: 26px 18px; text-align: center; cursor: pointer;
+      transition: border-color 0.2s, background 0.2s; position: relative;
+    }
+    .drop-zone:hover, .drop-zone.dragover { border-color: rgba(106,17,203,0.45); background: rgba(106,17,203,0.04); }
+    .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .drop-icon { font-size: 30px; color: #a76ff0; margin-bottom: 9px; }
+    html.light .drop-icon { color: var(--vh-purple); }
+    .drop-title { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+    .drop-sub   { font-size: 12px; color: var(--vh-muted); }
+    .drop-ok    { font-size: 12px; color: var(--vh-green); margin-top: 7px; display: none; font-weight: 600; }
+    html.light .drop-ok { color: #2a9a52; }
+    .btn-rm-av {
+      display: inline-flex; align-items: center; gap: 5px; padding: 8px 16px; border-radius: 9px;
+      background: rgba(255,65,108,0.08); border: 1px solid rgba(255,65,108,0.2);
+      color: var(--vh-pink); font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-rm-av:hover { background: rgba(255,65,108,0.18); }
+
+    /* Form inputs inside modal */
+    .form-grid { display: flex; flex-direction: column; gap: 14px; }
+    .form-grid .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-grid .form-label { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--vh-muted); }
+    .form-grid .form-hint  { font-size: 12px; color: var(--vh-muted); }
+    .form-grid .input-wrap { position: relative; }
+    .form-grid .input-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--vh-muted); pointer-events: none; }
+    .form-grid .form-input, .form-grid .form-textarea {
+      all: unset;
+      box-sizing: border-box !important;
+      display: block;
+      width: 100%;
+      background: var(--vh-input-bg);
+      border: 1px solid var(--vh-border);
+      border-radius: 11px;
+      color: var(--vh-text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      padding: 11px 13px 11px 40px;
+      transition: border-color 0.2s, background 0.35s, box-shadow 0.2s;
+    }
+    .form-grid .form-textarea { padding: 11px 13px; min-height: 80px; resize: vertical; overflow: auto; }
+    .form-grid .form-input.no-icon { padding-left: 13px; }
+    .form-grid .form-input::placeholder, .form-grid .form-textarea::placeholder { color: var(--vh-muted); opacity: 1; }
+    .form-grid .form-input:focus, .form-grid .form-textarea:focus {
+      border-color: rgba(106,17,203,0.45); background: rgba(106,17,203,0.04);
+      box-shadow: 0 0 0 3px rgba(106,17,203,0.09);
+    }
+    .form-grid .form-input:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Password widgets */
+    .pw-wrap { position: relative; }
+    .pw-wrap .form-input { padding-right: 42px !important; }
+    .btn-pw { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--vh-muted); font-size: 16px; display: flex; align-items: center; transition: color 0.2s; }
+    .btn-pw:hover { color: var(--vh-purple-m); }
+    .pw-bar-wrap { height: 4px; background: var(--vh-border); border-radius: 2px; margin-top: 7px; overflow: hidden; }
+    .pw-bar-fill { height: 100%; width: 0; border-radius: 2px; transition: width 0.4s, background 0.4s; }
+    .pw-lbl { font-size: 12px; margin-top: 4px; font-weight: 600; min-height: 16px; transition: color 0.2s; }
+</style>
+</head>
+<body>
+
+  <div class="blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  {% set sidebar_active = 'dashboard' %}
+  {% include 'organization/sidebar.html' %}
+
+  <div class="main-wrap">
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn menu-toggle" id="menuToggle"><i class="ri-menu-line"></i></button>
+        <div class="topbar-crumb">
+          <i class="ri-home-4-line"></i>
+          <i class="ri-arrow-right-s-line"></i>
+          <span>Dashboard</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" id="themeToggle" title="Toggle theme"><i class="ri-sun-line" id="themeIcon"></i></button>
+        <button class="icon-btn" onclick="openModal('details')" title="Edit profile"><i class="ri-building-4-line"></i></button>
+      </div>
+    </header>
+
+    <main class="page">
+
+      <!-- FLASH -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-wrap">
+            {% for category, message in messages %}
+              <div class="flash {{ category }}">
+                {% if category == 'success' %}<i class="ri-checkbox-circle-line"></i>
+                {% elif category == 'warning' %}<i class="ri-error-warning-line"></i>
+                {% else %}<i class="ri-close-circle-line"></i>{% endif %}
+                {{ message }}
+                <button class="flash-x" onclick="this.parentElement.remove()"><i class="ri-close-line"></i></button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <!-- HERO -->
+      <div class="hero">
+        <div class="hero-inner">
+          <div class="hero-left">
+            <div class="org-avatar-wrap" onclick="openModal('photo')">
+              {% if org_picture %}
+                <img src="{{ url_for('static', filename='uploads/avatars/' ~ org_picture) }}" alt="{{ org_name }}" />
+              {% else %}
+                {{ org_name[:2] | upper }}
+              {% endif %}
+              <div class="avatar-hover-overlay"><i class="ri-camera-line"></i></div>
+            </div>
+            <div>
+              <div class="hero-title">{{ org_name }}</div>
+              <div class="hero-sub">
+                {% if org_representative %}
+                  <span><i class="ri-user-line"></i> {{ org_representative }}</span>
+                {% else %}
+                  <span>Manage your activities and volunteers.</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="hero-right">
+            <button class="btn-vh-primary" onclick="openModal('details')">
+              <i class="ri-edit-line"></i> Edit Profile
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div class="stats-row">
+        <div class="stat-card" style="animation-delay:.05s">
+          <div class="stat-top">
+            <div class="stat-icon purple"><i class="ri-calendar-event-line"></i></div>
+            <span class="stat-pill neu">Total</span>
+          </div>
+          <div class="stat-val">{{ activities | length }}</div>
+          <div class="stat-lbl">Activities created</div>
+          <div class="stat-bar-track"><div class="stat-bar-fill" style="width:{{ [activities|length * 12, 100]|min }}%"></div></div>
+        </div>
+        <div class="stat-card" style="animation-delay:.10s">
+          <div class="stat-top">
+            <div class="stat-icon green"><i class="ri-door-open-line"></i></div>
+            <span class="stat-pill up">Active</span>
+          </div>
+          <div class="stat-val">
+            {% set open_count = 0 %}
+            {% for a in activities %}{% if a[7] and a[8] and a[7] <= now <= a[8] %}{% set open_count = open_count + 1 %}{% endif %}{% endfor %}
+            {{ open_count }}
+          </div>
+          <div class="stat-lbl">Registrations open</div>
+          <div class="stat-bar-track"><div class="stat-bar-fill" style="width:{{ [open_count * 20, 100]|min }}%"></div></div>
+        </div>
+        <div class="stat-card" style="animation-delay:.15s">
+          <div class="stat-top">
+            <div class="stat-icon pink"><i class="ri-group-line"></i></div>
+            <span class="stat-pill up">Volunteers</span>
+          </div>
+          <div class="stat-val">{% set total_vols = activities | sum(attribute=10) if activities else 0 %}{{ total_vols }}</div>
+          <div class="stat-lbl">Total volunteers joined</div>
+          <div class="stat-bar-track"><div class="stat-bar-fill" style="width:{{ [total_vols * 5, 100]|min }}%"></div></div>
+        </div>
+        <div class="stat-card" style="animation-delay:.20s">
+          <div class="stat-top">
+            <div class="stat-icon cyan"><i class="ri-briefcase-line"></i></div>
+            <span class="stat-pill neu">Positions</span>
+          </div>
+          <div class="stat-val">{% set total_pos = activities | sum(attribute=9) if activities else 0 %}{{ total_pos }}</div>
+          <div class="stat-lbl">Total positions defined</div>
+          <div class="stat-bar-track"><div class="stat-bar-fill" style="width:{{ [total_pos * 8, 100]|min }}%"></div></div>
+        </div>
+      </div>
+
+      <!-- TWO-COLUMN -->
+      <div class="two-col">
+        <div style="display:flex;flex-direction:column;gap:28px;">
+
+          <!-- CREATE ACTIVITY -->
+          <div id="create-section">
+            <div class="section-header">
+              <div class="s-icon"><i class="ri-add-circle-line"></i></div>
+              <h2>Create New Activity</h2>
+            </div>
+            <div class="vh-card">
+              <form method="POST" action="/organization/create_activity" class="create-form" style="display:flex;flex-direction:column;gap:18px;" novalidate>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label" for="actName">Activity Name *</label>
+                    <div class="input-wrap"><i class="ri-file-list-line input-icon"></i>
+                      <input class="form-input" type="text" id="actName" name="name" placeholder="e.g. Beach Cleanup" required />
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="actType">Activity Type *</label>
+                    <div class="input-wrap"><i class="ri-price-tag-3-line input-icon"></i>
+                      <input class="form-input" type="text" id="actType" name="type" placeholder="e.g. Environment" required />
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="actPlace">Venue / Place *</label>
+                  <div class="input-wrap"><i class="ri-map-pin-line input-icon"></i>
+                    <input class="form-input" type="text" id="actPlace" name="place" placeholder="e.g. Central Park, New York" required />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="actDesc">Description</label>
+                  <textarea class="form-textarea" id="actDesc" name="description" placeholder="Describe the activity…"></textarea>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label" for="startDate">Start Date *</label>
+                    <div class="input-wrap"><i class="ri-calendar-line input-icon"></i>
+                      <input class="form-input" type="date" id="startDate" name="start_date" required />
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="endDate">End Date *</label>
+                    <div class="input-wrap"><i class="ri-calendar-check-line input-icon"></i>
+                      <input class="form-input" type="date" id="endDate" name="end_date" required />
+                    </div>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label" for="regOpen">Registration Opens</label>
+                    <div class="input-wrap"><i class="ri-door-open-line input-icon"></i>
+                      <input class="form-input" type="datetime-local" id="regOpen" name="reg_open" />
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="regClose">Registration Closes</label>
+                    <div class="input-wrap"><i class="ri-door-closed-line input-icon"></i>
+                      <input class="form-input" type="datetime-local" id="regClose" name="reg_close" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Positions -->
+                <div class="pos-section">
+                  <div class="pos-head">
+                    <span><i class="ri-group-line"></i>Volunteer Positions</span>
+                    <button type="button" class="btn-add-pos" onclick="addPos()"><i class="ri-add-line"></i> Add Position</button>
+                  </div>
+                  <div id="posContainer"></div>
+                  <p id="posEmptyMsg" style="font-size:13px;color:var(--vh-muted);text-align:center;padding:6px 0;">
+                    Click "Add Position" to define volunteer roles for this activity.
+                  </p>
+                </div>
+
+                <button type="submit" class="btn-vh-primary lg" style="align-self:flex-start;">
+                  <i class="ri-add-line"></i> Create Activity
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- ACTIVITIES LIST -->
+          <div id="activities-section">
+            <div class="section-header">
+              <div class="s-icon"><i class="ri-calendar-event-line"></i></div>
+              <h2>Your Activities</h2>
+              <span class="s-count">{{ activities | length }}</span>
+            </div>
+            {% if activities %}
+              <div class="activities-list" style="display:flex;flex-direction:column;gap:12px;">
+                {% for a in activities %}
+                  {% set is_open = a[7] and a[8] and a[7] <= now <= a[8] %}
+                  <div class="activity-row" style="animation-delay:{{ loop.index0 * 0.06 }}s">
+                    <div class="act-icon"><i class="ri-calendar-event-line"></i></div>
+                    <div class="act-info">
+                      <div class="act-name">{{ a[1] }}</div>
+                      <div class="act-sub">{{ a[2] }} &nbsp;·&nbsp; {{ a[5] }}</div>
+                    </div>
+                    <div class="badges">
+                      <span class="badge badge-date"><i class="ri-calendar-line"></i> {{ a[3] }}</span>
+                      <span class="badge badge-pos"><i class="ri-briefcase-line"></i> {{ a[9] }} position{{ 's' if a[9] != 1 }}</span>
+                      <span class="badge badge-vol"><i class="ri-group-line"></i> {{ a[10] }} joined</span>
+                      {% if is_open %}
+                        <span class="badge badge-open"><i class="ri-door-open-line"></i> Open</span>
+                      {% elif a[8] and now > a[8] %}
+                        <span class="badge badge-closed"><i class="ri-door-closed-line"></i> Closed</span>
+                      {% else %}
+                        <span class="badge badge-date"><i class="ri-time-line"></i> Upcoming</span>
+                      {% endif %}
+                    </div>
+                    <a href="/organization/volunteers/{{ a[0] }}" class="btn-vh-primary">
+                      <i class="ri-group-line"></i> Manage
+                    </a>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="empty-state" style="background:var(--vh-card);border:1px dashed var(--vh-border);border-radius:18px;">
+                <i class="ri-calendar-2-line"></i>
+                <strong>No activities yet</strong>
+                <span>Use the form above to create your first activity.</span>
+              </div>
+            {% endif %}
+          </div>
+
+        </div><!-- /left -->
+
+        <!-- RIGHT WIDGETS -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+
+          <div class="widget" style="animation-delay:.08s">
+            <div class="widget-head"><i class="ri-bar-chart-box-line"></i><h3>Overview</h3></div>
+            <div class="widget-body">
+              <div class="prog-item">
+                <div class="prog-labels"><span>Activities Created</span><span>{{ activities|length }} / 10</span></div>
+                <div class="prog-track"><div class="prog-fill" style="width:{{ [activities|length/10*100,100]|min|round }}%"></div></div>
+              </div>
+              <div class="prog-item">
+                {% set tv = activities|sum(attribute=10) if activities else 0 %}
+                <div class="prog-labels"><span>Volunteers Joined</span><span>{{ tv }} / 50</span></div>
+                <div class="prog-track"><div class="prog-fill alt" style="width:{{ [tv/50*100,100]|min|round if activities else 0 }}%"></div></div>
+              </div>
+              <div class="prog-item">
+                {% set pc_val = 100 if org_picture and org_representative else (70 if org_representative else (50 if org_picture else 30)) %}
+                <div class="prog-labels"><span>Profile Complete</span><span>{{ pc_val }}%</span></div>
+                <div class="prog-track"><div class="prog-fill grn" style="width:{{ pc_val }}%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="widget" style="animation-delay:.16s">
+            <div class="widget-head"><i class="ri-flashlight-line"></i><h3>Quick Actions</h3></div>
+            <div class="widget-body" style="display:flex;flex-direction:column;gap:2px;">
+              <button class="quick-action" onclick="document.getElementById('create-section').scrollIntoView({behavior:'smooth'})">
+                <div class="qa-icon purple"><i class="ri-add-circle-line"></i></div>
+                <div><div style="font-size:13px;font-weight:700;">Create Activity</div><div style="font-size:11px;color:var(--vh-muted);">Post a new volunteer event</div></div>
+              </button>
+              <button class="quick-action" onclick="openModal('photo')">
+                <div class="qa-icon cyan"><i class="ri-image-edit-line"></i></div>
+                <div><div style="font-size:13px;font-weight:700;">Update Logo</div><div style="font-size:11px;color:var(--vh-muted);">Upload organization photo</div></div>
+              </button>
+              <button class="quick-action" onclick="openModal('details')">
+                <div class="qa-icon green"><i class="ri-edit-line"></i></div>
+                <div><div style="font-size:13px;font-weight:700;">Edit Details</div><div style="font-size:11px;color:var(--vh-muted);">Update name, contact, address</div></div>
+              </button>
+              <button class="quick-action" onclick="openModal('password')">
+                <div class="qa-icon pink"><i class="ri-lock-password-line"></i></div>
+                <div><div style="font-size:13px;font-weight:700;">Change Password</div><div style="font-size:11px;color:var(--vh-muted);">Secure your account</div></div>
+              </button>
+            </div>
+          </div>
+
+        </div><!-- /right -->
+      </div><!-- /two-col -->
+
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <div class="footer-brand">Volunteer<span>Hub</span></div>
+        <div class="footer-links"><a href="#">About</a><a href="#">Help</a><a href="#">Privacy</a><a href="#">Contact</a></div>
+        <div class="footer-copy">© 2025 VolunteerHub. All rights reserved.</div>
+      </div>
+    </footer>
+
+  </div><!-- /main-wrap -->
+
+  <!-- ═══ PROFILE MODAL ═══ -->
+  <div class="modal-overlay" id="profileModal">
+    <div class="modal" style="max-width:540px;" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div class="modal-title"><i class="ri-building-4-line"></i> Organization Profile</div>
+        <button class="btn-close" onclick="closeModal()"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-tabs">
+        <button class="m-tab active" id="tab-photo"    onclick="switchTab('photo')"><i class="ri-image-line"></i> Logo</button>
+        <button class="m-tab"        id="tab-details"  onclick="switchTab('details')"><i class="ri-information-line"></i> Details</button>
+        <button class="m-tab"        id="tab-password" onclick="switchTab('password')"><i class="ri-lock-line"></i> Password</button>
+      </div>
+      <div class="modal-body">
+
+        <div class="tab-panel active" id="panel-photo">
+          <div class="av-section">
+            <div class="av-lg" id="avPreview">
+              {% if org_picture %}
+                <img id="avImg" src="{{ url_for('static', filename='uploads/avatars/' ~ org_picture) }}" alt="" />
+              {% else %}
+                <span id="avInitials">{{ org_name[:2] | upper }}</span>
+                <img id="avImg" src="" alt="" style="display:none;" />
+              {% endif %}
+            </div>
+            <form method="POST" action="/organization/profile/picture" enctype="multipart/form-data" id="pictureForm" style="width:100%;">
+              <div class="drop-zone" id="dropZone">
+                <input type="file" name="picture" id="pictureInput" accept="image/png,image/jpeg,image/webp,image/gif" onchange="previewAv(this)" />
+                <div class="drop-icon"><i class="ri-upload-cloud-2-line"></i></div>
+                <div class="drop-title">Drop logo here or click to browse</div>
+                <div class="drop-sub">PNG, JPG, WebP or GIF · Max 2 MB</div>
+                <div class="drop-ok" id="dropOk"></div>
+              </div>
+            </form>
+            {% if org_picture %}
+              <button class="btn-rm-av" type="button" onclick="confirmRmAv()"><i class="ri-delete-bin-line"></i> Remove Photo</button>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-details">
+          <form method="POST" action="/organization/profile/update" id="detailsForm" class="form-grid" novalidate>
+            <div class="form-group">
+              <label class="form-label">Organization Name *</label>
+              <div class="input-wrap"><i class="ri-building-line input-icon"></i>
+                <input class="form-input" type="text" name="name" value="{{ org_name }}" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Representative Name</label>
+              <div class="input-wrap"><i class="ri-user-line input-icon"></i>
+                <input class="form-input" type="text" name="representative" value="{{ org_representative or '' }}" placeholder="e.g. Jane Smith" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone Number</label>
+              <div class="input-wrap"><i class="ri-phone-line input-icon"></i>
+                <input class="form-input" type="tel" name="phone" value="{{ org_phone or '' }}" placeholder="+91 98765 43210" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email (read-only)</label>
+              <div class="input-wrap"><i class="ri-mail-line input-icon"></i>
+                <input class="form-input no-icon" type="email" value="{{ org_email }}" disabled style="padding-left:13px;" />
+              </div>
+              <span class="form-hint">Contact support to change your email.</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Address</label>
+              <textarea class="form-textarea" name="address" rows="3" placeholder="123 Street, City, State">{{ org_address or '' }}</textarea>
+            </div>
+          </form>
+        </div>
+
+        <div class="tab-panel" id="panel-password">
+          <form method="POST" action="/organization/profile/password" id="passwordForm" class="form-grid" novalidate>
+            <div class="form-group">
+              <label class="form-label">Current Password</label>
+              <div class="pw-wrap">
+                <input class="form-input" type="password" id="pwCur" name="current_password" placeholder="Enter current password" />
+                <button type="button" class="btn-pw" onclick="togPw('pwCur',this)"><i class="ri-eye-line"></i></button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">New Password</label>
+              <div class="pw-wrap">
+                <input class="form-input" type="password" id="pwNew" name="new_password" placeholder="Min 8 characters" oninput="chkStrength(this);chkMatch()" />
+                <button type="button" class="btn-pw" onclick="togPw('pwNew',this)"><i class="ri-eye-line"></i></button>
+              </div>
+              <div class="pw-bar-wrap"><div class="pw-bar-fill" id="pwBarFill"></div></div>
+              <div class="pw-lbl" id="pwLbl"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Confirm New Password</label>
+              <div class="pw-wrap">
+                <input class="form-input" type="password" id="pwConf" name="confirm_password" placeholder="Repeat new password" oninput="chkMatch()" />
+                <button type="button" class="btn-pw" onclick="togPw('pwConf',this)"><i class="ri-eye-line"></i></button>
+              </div>
+              <div class="pw-lbl" id="matchLbl"></div>
+            </div>
+          </form>
+        </div>
+
+      </div>
+      <div class="modal-foot">
+        <button class="btn-modal-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn-modal-save"   onclick="saveActive()"><i class="ri-save-line"></i> Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ── SHARED SIDEBAR INIT (imported from sidebar.html) ── */
+    function openSidebar()  { document.getElementById('sidebar').classList.add('open'); document.getElementById('sidebarBackdrop').classList.add('open'); document.body.style.overflow='hidden'; }
+    function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarBackdrop').classList.remove('open'); document.body.style.overflow=''; }
+    document.getElementById('menuToggle').addEventListener('click', openSidebar);
+
+    /* ── THEME ── */
+    const html = document.documentElement;
+    const tIcon = document.getElementById('themeIcon');
+    function applyTheme(m) {
+      html.classList.toggle('light', m === 'light');
+      tIcon.className = m === 'light' ? 'ri-moon-line' : 'ri-sun-line';
+      localStorage.setItem('vh-theme', m);
+    }
+    applyTheme(localStorage.getItem('vh-theme') || 'dark');
+    document.getElementById('themeToggle').addEventListener('click', () => applyTheme(html.classList.contains('light') ? 'dark' : 'light'));
+
+    /* ── SCROLL REVEAL ── */
+    const io = new IntersectionObserver(e => e.forEach(en => {
+      if (en.isIntersecting) { en.target.style.opacity='1'; en.target.style.transform='none'; io.unobserve(en.target); }
+    }), { threshold: 0.07 });
+    document.querySelectorAll('.activity-row,.stat-card,.widget').forEach(el => {
+      el.style.opacity='0'; el.style.transform='translateY(14px)'; el.style.transition='opacity 0.45s ease, transform 0.45s ease'; io.observe(el);
+    });
+
+    /* ── SYNC BADGE ── */
+    document.getElementById('sb-acts').textContent = document.querySelectorAll('.activity-row').length;
+
+    /* ── POSITIONS BUILDER ── */
+    let pc = 0;
+    function addPos() {
+      pc++;
+      document.getElementById('posEmptyMsg').style.display = 'none';
+      const d = document.createElement('div');
+      d.className = 'pos-item'; d.id = `p${pc}`;
+      d.innerHTML = `
+        <button type="button" class="btn-rm-pos" onclick="rmPos(${pc})"><i class="ri-close-line"></i></button>
+        <div class="pos-grid">
+          <div class="form-group">
+            <label class="form-label">Position Title</label>
+            <input class="form-input" type="text" name="position_title[]" placeholder="e.g. First Aid Officer" style="padding:11px 13px;" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Required Skills</label>
+            <input class="form-input" type="text" name="position_skills[]" placeholder="e.g. First Aid, CPR" style="padding:11px 13px;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Slots</label>
+            <input class="form-input" type="number" name="position_slots[]" placeholder="1" min="1" value="1" style="padding:11px 13px;" />
+          </div>
+        </div>`;
+      document.getElementById('posContainer').appendChild(d);
+    }
+    function rmPos(id) {
+      document.getElementById(`p${id}`)?.remove();
+      if (!document.querySelectorAll('.pos-item').length) document.getElementById('posEmptyMsg').style.display = 'block';
+    }
+
+    /* ── PROFILE MODAL ── */
+    let activeTab = 'photo';
+    function openModal(tab) {
+      activeTab = tab || 'photo'; switchTab(activeTab);
+      document.getElementById('profileModal').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeModal() {
+      document.getElementById('profileModal').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+    document.getElementById('profileModal').addEventListener('click', e => { if (e.target === document.getElementById('profileModal')) closeModal(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+    function switchTab(t) {
+      ['photo','details','password'].forEach(x => {
+        document.getElementById('tab-'+x).classList.toggle('active', x===t);
+        document.getElementById('panel-'+x).classList.toggle('active', x===t);
+      });
+      activeTab = t;
+    }
+    function saveActive() {
+      if (activeTab==='photo') {
+        if (!document.getElementById('pictureInput').files.length) { closeModal(); return; }
+        document.getElementById('pictureForm').submit();
+      } else if (activeTab==='details') {
+        document.getElementById('detailsForm').submit();
+      } else {
+        document.getElementById('passwordForm').submit();
+      }
+    }
+
+    /* ── AVATAR PREVIEW ── */
+    function previewAv(input) {
+      const f = input.files[0]; if (!f) return;
+      if (f.size > 2*1024*1024) { alert('File too large. Max 2 MB.'); input.value=''; return; }
+      const r = new FileReader();
+      r.onload = e => {
+        const img = document.getElementById('avImg');
+        img.src = e.target.result; img.style.display = 'block';
+        const sp = document.getElementById('avInitials'); if (sp) sp.style.display='none';
+      };
+      r.readAsDataURL(f);
+      const ok = document.getElementById('dropOk');
+      ok.textContent = '✓ ' + f.name; ok.style.display = 'block';
+    }
+    const dz = document.getElementById('dropZone');
+    dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault(); dz.classList.remove('dragover');
+      const fi = document.getElementById('pictureInput'); fi.files = e.dataTransfer.files; previewAv(fi);
+    });
+    function confirmRmAv() {
+      if (!confirm('Remove your organization photo?')) return;
+      const f = document.createElement('form'); f.method='POST'; f.action='/organization/profile/remove_picture';
+      document.body.appendChild(f); f.submit();
+    }
+
+    /* ── PASSWORD ── */
+    function togPw(id, btn) {
+      const el = document.getElementById(id); const h = el.type==='password';
+      el.type = h ? 'text' : 'password';
+      btn.querySelector('i').className = h ? 'ri-eye-off-line' : 'ri-eye-line';
+    }
+    function chkStrength(el) {
+      const v = el.value, bar = document.getElementById('pwBarFill'), lbl = document.getElementById('pwLbl');
+      let s=0;
+      if (v.length>=8) s++; if (/[A-Z]/.test(v)) s++; if (/[0-9]/.test(v)) s++; if (/[^A-Za-z0-9]/.test(v)) s++;
+      const m = [{w:'0%',bg:'transparent',t:''},{w:'30%',bg:'#ff416c',t:'Weak'},{w:'60%',bg:'#ffc832',t:'Medium'},{w:'85%',bg:'#4dd97a',t:'Strong'},{w:'100%',bg:'#2ab85e',t:'Very strong'}];
+      bar.style.width=m[s].w; bar.style.background=m[s].bg; lbl.textContent=m[s].t; lbl.style.color=m[s].bg; lbl.style.opacity=s?'1':'0';
+    }
+    function chkMatch() {
+      const nw=document.getElementById('pwNew').value, cf=document.getElementById('pwConf').value, lbl=document.getElementById('matchLbl');
+      if (!cf) { lbl.textContent=''; return; }
+      const ok = nw===cf;
+      lbl.textContent=ok?'✓ Passwords match':'✗ Passwords do not match'; lbl.style.color=ok?'#4dd97a':'#ff416c';
+    }
+
+    /* ── AUTO OPEN MODAL ON FLASH ── */
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        {% if 'password' in message.lower() %}document.addEventListener('DOMContentLoaded',()=>openModal('password'));
+        {% elif 'picture' in message.lower() or 'photo' in message.lower() or 'logo' in message.lower() %}document.addEventListener('DOMContentLoaded',()=>openModal('photo'));
+        {% elif 'profile' in message.lower() or 'updated' in message.lower() %}document.addEventListener('DOMContentLoaded',()=>openModal('details'));
+        {% endif %}
+      {% endfor %}
+    {% endwith %}
+  </script>
+
+</body>
+</html>

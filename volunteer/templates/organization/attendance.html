@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attendance — {{ activity[0] if activity else 'Activity' }} | VolunteerHub</title>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  <style>
+    /* ── Attendance page styles ── */
+
+    /* Date tab strip */
+    .date-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--vh-border) transparent;
+    }
+
+    .date-tab {
+      flex-shrink: 0;
+      padding: 10px 18px;
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid var(--vh-border);
+      background: var(--vh-card2);
+      color: var(--vh-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .date-tab:hover {
+      border-color: rgba(106, 17, 203, 0.4);
+      color: var(--vh-text);
+    }
+
+    .date-tab.active {
+      background: linear-gradient(135deg, var(--vh-purple), var(--vh-pink));
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(106, 17, 203, 0.35);
+    }
+
+    .date-tab .dt-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .date-tab .dt-dot.done {
+      background: var(--vh-green);
+    }
+
+    .date-tab .dt-dot.partial {
+      background: var(--vh-yellow);
+    }
+
+    .date-tab .dt-dot.none {
+      background: var(--vh-border);
+    }
+
+    /* Attendance sheet */
+    .att-sheet {
+      background: var(--vh-card);
+      border: 1px solid var(--vh-border);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    html.light .att-sheet {
+      box-shadow: 0 2px 16px rgba(106, 17, 203, 0.06);
+    }
+
+    .att-sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--vh-border);
+      background: var(--vh-card2);
+    }
+
+    .att-sheet-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .att-sheet-title i {
+      color: #a76ff0;
+      font-size: 20px;
+    }
+
+    html.light .att-sheet-title i {
+      color: var(--vh-purple);
+    }
+
+    .att-sheet-meta {
+      font-size: 12px;
+      color: var(--vh-muted);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .att-sheet-meta span {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Volunteer attendance rows */
+    .att-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--vh-border);
+      transition: background 0.15s;
+    }
+
+    .att-row:last-child {
+      border-bottom: none;
+    }
+
+    .att-row:hover {
+      background: rgba(106, 17, 203, 0.025);
+    }
+
+    .att-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      flex-shrink: 0;
+      background: var(--vh-grad2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .att-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .att-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .att-sub {
+      font-size: 12px;
+      color: var(--vh-muted);
+    }
+
+    .att-position {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: rgba(106, 17, 203, 0.1);
+      color: #a76ff0;
+      white-space: nowrap;
+    }
+
+    html.light .att-position {
+      color: var(--vh-purple);
+    }
+
+    /* Toggle buttons */
+    .att-toggle-wrap {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .att-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 14px;
+      border-radius: 50px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1.5px solid var(--vh-border);
+      background: transparent;
+      color: var(--vh-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .att-btn:hover {
+      border-color: rgba(106, 17, 203, 0.35);
+      color: var(--vh-text);
+    }
+
+    .att-btn.present {
+      background: rgba(77, 217, 122, 0.12);
+      border-color: rgba(77, 217, 122, 0.4);
+      color: var(--vh-green);
+      box-shadow: 0 2px 8px rgba(77, 217, 122, 0.15);
+    }
+
+    html.light .att-btn.present {
+      color: #2a9a52;
+    }
+
+    .att-btn.absent {
+      background: rgba(255, 65, 108, 0.1);
+      border-color: rgba(255, 65, 108, 0.35);
+      color: var(--vh-pink);
+      box-shadow: 0 2px 8px rgba(255, 65, 108, 0.1);
+    }
+
+    /* Progress bar inside sheet head */
+    .att-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .att-progress-bar {
+      flex: 1;
+      height: 6px;
+      background: var(--vh-border);
+      border-radius: 3px;
+      min-width: 80px;
+      overflow: hidden;
+    }
+
+    .att-progress-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--vh-purple), var(--vh-pink));
+      transition: width 0.4s ease;
+    }
+
+    .att-progress-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--vh-muted);
+      white-space: nowrap;
+    }
+
+    /* Summary cards */
+    .att-summary-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .att-summary-card {
+      background: var(--vh-card);
+      border: 1px solid var(--vh-border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    html.light .att-summary-card {
+      box-shadow: 0 2px 10px rgba(106, 17, 203, 0.05);
+    }
+
+    .att-summary-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .att-summary-label {
+      font-size: 11px;
+      color: var(--vh-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .att-summary-card.green .att-summary-val {
+      color: var(--vh-green);
+    }
+
+    html.light .att-summary-card.green .att-summary-val {
+      color: #2a9a52;
+    }
+
+    .att-summary-card.pink .att-summary-val {
+      color: var(--vh-pink);
+    }
+
+    .att-summary-card.cyan .att-summary-val {
+      color: var(--vh-cyan);
+    }
+
+    html.light .att-summary-card.cyan .att-summary-val {
+      color: #0098c8;
+    }
+
+    .att-summary-card.orange .att-summary-val {
+      color: var(--vh-orange);
+    }
+
+    /* Completion + certificate section */
+    .completion-panel {
+      background: linear-gradient(135deg, rgba(77, 217, 122, 0.07), rgba(0, 198, 255, 0.05));
+      border: 1px solid rgba(77, 217, 122, 0.2);
+      border-radius: 18px;
+      padding: 24px 28px;
+    }
+
+    html.light .completion-panel {
+      background: linear-gradient(135deg, rgba(77, 217, 122, 0.05), rgba(0, 198, 255, 0.03));
+    }
+
+    .completion-panel h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .completion-panel h3 i {
+      color: var(--vh-green);
+    }
+
+    html.light .completion-panel h3 i {
+      color: #2a9a52;
+    }
+
+    .completion-panel p {
+      font-size: 13px;
+      color: var(--vh-muted);
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+
+    /* Locked completion */
+    .completion-locked {
+      background: rgba(255, 65, 108, 0.04);
+      border: 1px dashed rgba(255, 65, 108, 0.25);
+      border-radius: 18px;
+      padding: 28px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .completion-locked i {
+      font-size: 32px;
+      color: var(--vh-pink);
+      opacity: 0.6;
+      flex-shrink: 0;
+    }
+
+    .completion-locked div strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .completion-locked div span {
+      font-size: 13px;
+      color: var(--vh-muted);
+      line-height: 1.5;
+    }
+
+    /* Certificate decision per volunteer */
+    .cert-decision-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cert-decision-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--vh-card2);
+      border: 1px solid var(--vh-border);
+      border-radius: 12px;
+    }
+
+    .cert-vol-av {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--vh-grad2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .cert-vol-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .cert-vol-name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .cert-vol-att {
+      font-size: 11px;
+      color: var(--vh-muted);
+    }
+
+    .cert-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .cert-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 14px;
+      border-radius: 50px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1.5px solid var(--vh-border);
+      background: transparent;
+      color: var(--vh-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .cert-btn.issue {
+      background: rgba(77, 217, 122, 0.12);
+      border-color: rgba(77, 217, 122, 0.4);
+      color: var(--vh-green);
+    }
+
+    html.light .cert-btn.issue {
+      color: #2a9a52;
+    }
+
+    .cert-btn.no-issue {
+      background: rgba(255, 65, 108, 0.08);
+      border-color: rgba(255, 65, 108, 0.3);
+      color: var(--vh-pink);
+    }
+
+    .cert-status-issued {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--vh-green);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    html.light .cert-status-issued {
+      color: #2a9a52;
+    }
+
+    .cert-status-denied {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--vh-pink);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Work finish button */
+    .btn-finish-work {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 28px;
+      border-radius: 50px;
+      border: none;
+      background: linear-gradient(135deg, var(--vh-green), #00c6a0);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(77, 217, 122, 0.35);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-finish-work:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(77, 217, 122, 0.45);
+    }
+
+    .btn-finish-work:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Attendance grid view (all dates overview) */
+    .att-grid-wrap {
+      overflow-x: auto;
+      border-radius: 14px;
+      border: 1px solid var(--vh-border);
+    }
+
+    .att-grid-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 500px;
+    }
+
+    .att-grid-table thead th {
+      background: var(--vh-card2);
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--vh-muted);
+      border-bottom: 1px solid var(--vh-border);
+      white-space: nowrap;
+    }
+
+    .att-grid-table thead th:first-child {
+      text-align: left;
+      min-width: 140px;
+    }
+
+    .att-grid-table tbody tr {
+      border-bottom: 1px solid var(--vh-border);
+    }
+
+    .att-grid-table tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    .att-grid-table tbody tr:hover {
+      background: rgba(106, 17, 203, 0.025);
+    }
+
+    .att-grid-table tbody td {
+      padding: 10px 12px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .att-grid-table tbody td:first-child {
+      text-align: left;
+      font-weight: 700;
+      font-size: 12px;
+      padding-left: 16px;
+    }
+
+    .att-cell-present {
+      color: var(--vh-green);
+      font-size: 15px;
+    }
+
+    html.light .att-cell-present {
+      color: #2a9a52;
+    }
+
+    .att-cell-absent {
+      color: var(--vh-pink);
+      font-size: 15px;
+    }
+
+    .att-cell-none {
+      color: var(--vh-border);
+      font-size: 15px;
+    }
+
+    /* Warning banner */
+    .incomplete-warn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: rgba(255, 165, 0, 0.07);
+      border: 1px solid rgba(255, 165, 0, 0.25);
+      margin-bottom: 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--vh-orange);
+    }
+
+    .incomplete-warn i {
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    /* Tab navigation for date vs grid */
+    .view-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .view-tab {
+      padding: 8px 18px;
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid var(--vh-border);
+      background: transparent;
+      color: var(--vh-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .view-tab.active {
+      background: var(--vh-card2);
+      border-color: rgba(106, 17, 203, 0.3);
+      color: var(--vh-text);
+    }
+
+    .view-tab:hover:not(.active) {
+      border-color: rgba(106, 17, 203, 0.2);
+    }
+
+    @media (max-width: 640px) {
+      .att-row {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .att-toggle-wrap {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  {% set sidebar_active = 'applications' %}
+  {% include 'organization/sidebar.html' %}
+
+  <div class="main-wrap">
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn menu-toggle" id="menuToggle"><i class="ri-menu-line"></i></button>
+        <div class="topbar-crumb">
+          <i class="ri-home-4-line"></i>
+          <i class="ri-arrow-right-s-line"></i>
+          <a href="/organization/dashboard">Dashboard</a>
+          <i class="ri-arrow-right-s-line"></i>
+          <a href="/organization/manage/{{ activity_id }}">Manage Volunteers</a>
+          <i class="ri-arrow-right-s-line"></i>
+          <span>Attendance</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" id="themeToggle" title="Toggle theme"><i class="ri-sun-line"
+            id="themeIcon"></i></button>
+        <a href="/organization/manage/{{ activity_id }}" class="icon-btn" title="Back"><i
+            class="ri-arrow-go-back-line"></i></a>
+      </div>
+    </header>
+
+    <main class="page">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flash-wrap">
+        {% for category, message in messages %}
+        <div class="flash {{ category }}">
+          {% if category == 'success' %}<i class="ri-checkbox-circle-line"></i>
+          {% elif category == 'warning' %}<i class="ri-error-warning-line"></i>
+          {% else %}<i class="ri-close-circle-line"></i>{% endif %}
+          {{ message }}
+          <button class="flash-x" onclick="this.parentElement.remove()"><i class="ri-close-line"></i></button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      <!-- HERO -->
+      <div class="hero">
+        <div class="hero-inner">
+          <div class="hero-left">
+            <div class="hero-icon"><i class="ri-calendar-check-line"></i></div>
+            <div>
+              <div class="hero-title">Attendance Sheet</div>
+              <div class="hero-sub">
+                <span><i class="ri-file-list-line"></i> {{ activity[0] if activity else 'Activity' }}</span>
+                <span><i class="ri-map-pin-line"></i> {{ activity[2] if activity else '' }}</span>
+                <span><i class="ri-calendar-line"></i> {{ activity[3] if activity else '' }} → {{ activity[4] if
+                  activity else '' }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="hero-right">
+            {% if work_completed %}
+            <span
+              style="display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:50px;background:rgba(77,217,122,0.12);border:1px solid rgba(77,217,122,0.3);color:var(--vh-green);font-size:13px;font-weight:700;">
+              <i class="ri-checkbox-circle-fill"></i> Work Completed
+            </span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- SUMMARY STATS -->
+      {% set total_vols = approved_volunteers | length %}
+      {% set total_dates = activity_dates | length %}
+      {% set present_count = attendance_records | selectattr('status', 'equalto', 'Present') | list | length %}
+      {% set absent_count = attendance_records | selectattr('status', 'equalto', 'Absent') | list | length %}
+      {% set total_slots = total_vols * total_dates %}
+      {% set marked_slots = present_count + absent_count %}
+
+      <div class="att-summary-row">
+        <div class="att-summary-card cyan">
+          <div class="att-summary-val">{{ total_vols }}</div>
+          <div class="att-summary-label">Volunteers</div>
+        </div>
+        <div class="att-summary-card">
+          <div class="att-summary-val">{{ total_dates }}</div>
+          <div class="att-summary-label">Scheduled Dates</div>
+        </div>
+        <div class="att-summary-card green">
+          <div class="att-summary-val">{{ present_count }}</div>
+          <div class="att-summary-label">Present Records</div>
+        </div>
+        <div class="att-summary-card pink">
+          <div class="att-summary-val">{{ absent_count }}</div>
+          <div class="att-summary-label">Absent Records</div>
+        </div>
+        <div class="att-summary-card orange">
+          <div class="att-summary-val">{{ total_slots - marked_slots }}</div>
+          <div class="att-summary-label">Unmarked Slots</div>
+        </div>
+      </div>
+
+      <!-- INCOMPLETE WARNING -->
+      {% if (total_slots - marked_slots) > 0 and not work_completed %}
+      <div class="incomplete-warn">
+        <i class="ri-error-warning-line"></i>
+        <span>{{ total_slots - marked_slots }} attendance slot{{ 's' if (total_slots - marked_slots) != 1 }} still
+          unmarked. All slots must be marked before completing the activity.</span>
+      </div>
+      {% endif %}
+
+      <!-- VIEW TOGGLE -->
+      <div class="view-tabs">
+        <button class="view-tab active" id="vt-date" onclick="switchView('date')"><i class="ri-calendar-line"></i> By
+          Date</button>
+        <button class="view-tab" id="vt-grid" onclick="switchView('grid')"><i class="ri-table-line"></i> Full
+          Grid</button>
+      </div>
+
+      <!-- ── BY DATE VIEW ── -->
+      <div id="view-date">
+        <div class="date-strip" style="margin-bottom:16px;" id="dateStrip">
+          {% for d in activity_dates %}
+          {% set d_present = attendance_records | selectattr('date', 'equalto', d) | selectattr('status', 'equalto',
+          'Present') | list | length %}
+          {% set d_absent = attendance_records | selectattr('date', 'equalto', d) | selectattr('status', 'equalto',
+          'Absent') | list | length %}
+          {% set d_total = total_vols %}
+          {% set dot_class = 'done' if (d_present + d_absent) == d_total and d_total > 0 else ('partial' if (d_present +
+          d_absent) > 0 else 'none') %}
+          <button class="date-tab {{ 'active' if loop.first }}" data-date="{{ d }}"
+            onclick="switchDate(this, '{{ d }}')">
+            {{ d.strftime('%b %d') if d is not string else d }}
+            <span class="dt-dot {{ dot_class }}"></span>
+          </button>
+          {% endfor %}
+        </div>
+
+        {% for d in activity_dates %}
+        {% set d_str = d.strftime('%Y-%m-%d') if d is not string else d %}
+        <div class="att-sheet date-panel {{ '' if not loop.first else '' }}" id="panel-{{ d_str }}"
+          style="{{ 'display:none' if not loop.first }}">
+          <div class="att-sheet-head">
+            <div>
+              <div class="att-sheet-title"><i class="ri-calendar-check-line"></i> {{ d.strftime('%A, %B %d %Y') if d is
+                not string else d }}</div>
+              <div class="att-sheet-meta">
+                {% set d_present = attendance_records | selectattr('date', 'equalto', d) | selectattr('status',
+                'equalto', 'Present') | list | length %}
+                {% set d_absent = attendance_records | selectattr('date', 'equalto', d) | selectattr('status',
+                'equalto', 'Absent') | list | length %}
+                <span style="color:var(--vh-green);"><i class="ri-checkbox-circle-line"></i> {{ d_present }}
+                  Present</span>
+                <span style="color:var(--vh-pink);"><i class="ri-close-circle-line"></i> {{ d_absent }} Absent</span>
+                <span><i class="ri-time-line"></i> {{ total_vols - d_present - d_absent }} Unmarked</span>
+              </div>
+            </div>
+            <div class="att-progress-wrap" style="min-width:160px;">
+              {% set d_marked = d_present + d_absent %}
+              <div class="att-progress-bar">
+                <div class="att-progress-fill"
+                  style="width:{{ (d_marked / total_vols * 100) | round if total_vols > 0 else 0 }}%"></div>
+              </div>
+              <span class="att-progress-label">{{ d_marked }}/{{ total_vols }}</span>
+            </div>
+          </div>
+
+          {% if not work_completed %}
+          <form method="POST" action="/organization/attendance/save/{{ activity_id }}/{{ d_str }}">
+            {% for vol in approved_volunteers %}
+            {% set rec = attendance_records | selectattr('volunteer_id', 'equalto', vol[0]) | selectattr('date',
+            'equalto', d) | first | default(none) %}
+            {% set cur_status = rec.status if rec else '' %}
+            <div class="att-row" id="attrow-{{ vol[0] }}-{{ d_str }}">
+              <div class="att-avatar">{{ (vol[1][0] + vol[2][0]) | upper }}</div>
+              <div class="att-info">
+                <div class="att-name">{{ vol[1] }} {{ vol[2] }}</div>
+                <div class="att-sub"><i class="ri-mail-line"></i> {{ vol[3] }}</div>
+              </div>
+              <span class="att-position">{{ vol[8] or 'General' }}</span>
+              <div class="att-toggle-wrap">
+                <button type="button" class="att-btn present {{ 'present' if cur_status == 'Present' }}"
+                  onclick="markAtt(this, '{{ vol[0] }}', '{{ d_str }}', 'Present')">
+                  <i class="ri-checkbox-circle-line"></i> Present
+                </button>
+                <button type="button" class="att-btn absent {{ 'absent' if cur_status == 'Absent' }}"
+                  onclick="markAtt(this, '{{ vol[0] }}', '{{ d_str }}', 'Absent')">
+                  <i class="ri-close-circle-line"></i> Absent
+                </button>
+                <input type="hidden" name="att_{{ vol[0] }}" id="attval-{{ vol[0] }}-{{ d_str }}"
+                  value="{{ cur_status }}" />
+              </div>
+            </div>
+            {% endfor %}
+            <div style="padding:14px 24px;display:flex;justify-content:flex-end;border-top:1px solid var(--vh-border);">
+              <button type="submit" class="btn-vh-primary"><i class="ri-save-line"></i> Save Attendance for this
+                Date</button>
+            </div>
+          </form>
+          {% else %}
+          <!-- Read-only view when work is completed -->
+          {% for vol in approved_volunteers %}
+          {% set rec = attendance_records | selectattr('volunteer_id', 'equalto', vol[0]) | selectattr('date',
+          'equalto', d) | first | default(none) %}
+          {% set cur_status = rec.status if rec else 'Not Marked' %}
+          <div class="att-row">
+            <div class="att-avatar">{{ (vol[1][0] + vol[2][0]) | upper }}</div>
+            <div class="att-info">
+              <div class="att-name">{{ vol[1] }} {{ vol[2] }}</div>
+              <div class="att-sub"><i class="ri-mail-line"></i> {{ vol[3] }}</div>
+            </div>
+            <span class="att-position">{{ vol[8] or 'General' }}</span>
+            <span
+              class="status-badge {% if cur_status == 'Present' %}status-approved{% elif cur_status == 'Absent' %}status-rejected{% else %}status-applied{% endif %}">
+              {% if cur_status == 'Present' %}<i class="ri-checkbox-circle-line"></i>
+              {% elif cur_status == 'Absent' %}<i class="ri-close-circle-line"></i>
+              {% else %}<i class="ri-time-line"></i>{% endif %}
+              {{ cur_status }}
+            </span>
+          </div>
+          {% endfor %}
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- ── FULL GRID VIEW ── -->
+      <div id="view-grid" style="display:none;">
+        <div class="att-grid-wrap">
+          <table class="att-grid-table">
+            <thead>
+              <tr>
+                <th>Volunteer</th>
+                {% for d in activity_dates %}
+                <th>{{ d.strftime('%b %d') if d is not string else d }}</th>
+                {% endfor %}
+                <th>Total Present</th>
+                <th>Attendance %</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for vol in approved_volunteers %}
+              {% set vol_present = 0 %}
+              <tr>
+                <td>
+                  <div style="font-weight:700;">{{ vol[1] }} {{ vol[2] }}</div>
+                  <div style="font-size:11px;color:var(--vh-muted);">{{ vol[8] or 'General' }}</div>
+                </td>
+                {% for d in activity_dates %}
+                {% set rec = attendance_records | selectattr('volunteer_id', 'equalto', vol[0]) | selectattr('date',
+                'equalto', d) | first | default(none) %}
+                {% set s = rec.status if rec else '' %}
+                <td>
+                  {% if s == 'Present' %}<i class="ri-checkbox-circle-fill att-cell-present"></i>
+                  {% elif s == 'Absent' %}<i class="ri-close-circle-fill att-cell-absent"></i>
+                  {% else %}<i class="ri-time-line att-cell-none"></i>{% endif %}
+                </td>
+                {% endfor %}
+                {% set vol_present_count = attendance_records | selectattr('volunteer_id', 'equalto', vol[0]) |
+                selectattr('status', 'equalto', 'Present') | list | length %}
+                <td style="font-weight:700;color:var(--vh-green);">{{ vol_present_count }}</td>
+                <td>
+                  {% if total_dates > 0 %}
+                  {% set pct = (vol_present_count / total_dates * 100) | round | int %}
+                  <span
+                    style="font-weight:700;color:{{ 'var(--vh-green)' if pct >= 75 else ('var(--vh-orange)' if pct >= 50 else 'var(--vh-pink)') }}">{{
+                    pct }}%</span>
+                  {% else %}—{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── COMPLETION + CERTIFICATE SECTION ── -->
+      <div style="margin-top:28px;">
+        {% if work_completed %}
+        <!-- CERTIFICATE DECISIONS -->
+        <div class="completion-panel">
+          <h3><i class="ri-medal-line"></i> Certificate Issuance</h3>
+          <p>The activity has been marked as complete. Decide whether to issue a certificate to each volunteer based on
+            their attendance and performance.</p>
+          <div class="cert-decision-list">
+            {% for vol in approved_volunteers %}
+            {% set vol_present_count = attendance_records | selectattr('volunteer_id', 'equalto', vol[0]) |
+            selectattr('status', 'equalto', 'Present') | list | length %}
+            {% set attendance_pct = (vol_present_count / total_dates * 100) | round | int if total_dates > 0 else 0 %}
+            <div class="cert-decision-row">
+              <div class="cert-vol-av">{{ (vol[1][0] + vol[2][0]) | upper }}</div>
+              <div class="cert-vol-info">
+                <div class="cert-vol-name">{{ vol[1] }} {{ vol[2] }}</div>
+                <div class="cert-vol-att">
+                  <span style="color:var(--vh-green);">{{ vol_present_count }} present</span> /
+                  {{ total_dates }} days ·
+                  <span style="color:{{ 'var(--vh-green)' if attendance_pct >= 75 else 'var(--vh-orange)' }}">{{
+                    attendance_pct }}% attendance</span>
+                </div>
+              </div>
+              <div class="cert-actions">
+                {% if vol[9] == 'issued' %}
+                <span class="cert-status-issued"><i class="ri-award-fill"></i> Certificate Issued</span>
+                {% elif vol[9] == 'denied' %}
+                <span class="cert-status-denied"><i class="ri-close-circle-line"></i> Not Issued</span>
+                {% else %}
+                <form method="POST" action="/organization/certificate/issue/{{ vol[0] }}/{{ activity_id }}"
+                  style="display:inline;">
+                  <button type="submit" class="cert-btn issue"><i class="ri-award-line"></i> Issue Certificate</button>
+                </form>
+                <form method="POST" action="/organization/certificate/deny/{{ vol[0] }}/{{ activity_id }}"
+                  style="display:inline;"
+                  onsubmit="return confirm('Do not issue certificate to {{ vol[1] }} {{ vol[2] }}?')">
+                  <button type="submit" class="cert-btn no-issue"><i class="ri-close-line"></i> Do Not Issue</button>
+                </form>
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% elif (total_slots - marked_slots) == 0 and total_slots > 0 %}
+        <!-- ALL MARKED — READY TO COMPLETE -->
+        <div class="completion-panel">
+          <h3><i class="ri-checkbox-circle-line"></i> Attendance Complete — Ready to Finish</h3>
+          <p>All {{ total_slots }} attendance slot{{ 's' if total_slots != 1 }} have been marked. You can now mark this
+            activity as completed and proceed to issue certificates.</p>
+          <form method="POST" action="/organization/activity/complete/{{ activity_id }}"
+            onsubmit="return confirm('Mark this activity as completed? Attendance will be locked.')">
+            <button type="submit" class="btn-finish-work"><i class="ri-flag-line"></i> Mark Activity as
+              Completed</button>
+          </form>
+        </div>
+
+        {% else %}
+        <!-- NOT YET READY -->
+        <div class="completion-locked">
+          <i class="ri-lock-2-line"></i>
+          <div>
+            <strong>Activity Completion Locked</strong>
+            <span>Mark all attendance records ({{ total_slots - marked_slots }} remaining) before completing this
+              activity and issuing certificates.</span>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <div class="footer-brand">Volunteer<span>Hub</span></div>
+        <div class="footer-links"><a href="#">About</a><a href="#">Help</a><a href="#">Privacy</a><a
+            href="#">Contact</a></div>
+        <div class="footer-copy">© 2025 VolunteerHub. All rights reserved.</div>
+      </div>
+    </footer>
+
+  </div><!-- /main-wrap -->
+
+  <script>
+    /* THEME */
+    const html = document.documentElement, tIcon = document.getElementById('themeIcon');
+    function applyTheme(m) { html.classList.toggle('light', m === 'light'); tIcon.className = m === 'light' ? 'ri-moon-line' : 'ri-sun-line'; localStorage.setItem('vh-theme', m); }
+    applyTheme(localStorage.getItem('vh-theme') || 'dark');
+    document.getElementById('themeToggle').addEventListener('click', () => applyTheme(html.classList.contains('light') ? 'dark' : 'light'));
+    document.getElementById('menuToggle').addEventListener('click', () => { document.getElementById('sidebar').classList.add('open'); });
+
+    /* VIEW SWITCH */
+    function switchView(v) {
+      document.getElementById('view-date').style.display = v === 'date' ? '' : 'none';
+      document.getElementById('view-grid').style.display = v === 'grid' ? '' : 'none';
+      document.getElementById('vt-date').classList.toggle('active', v === 'date');
+      document.getElementById('vt-grid').classList.toggle('active', v === 'grid');
+    }
+
+    /* DATE TAB SWITCH */
+    let currentDate = null;
+    function switchDate(btn, dateStr) {
+      document.querySelectorAll('.date-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.date-panel').forEach(p => p.style.display = 'none');
+      const panel = document.getElementById('panel-' + dateStr);
+      if (panel) panel.style.display = '';
+      currentDate = dateStr;
+    }
+
+    /* MARK ATTENDANCE (client-side toggle + AJAX) */
+    function markAtt(btn, volId, dateStr, status) {
+      const row = document.getElementById('attrow-' + volId + '-' + dateStr);
+      const valInput = document.getElementById('attval-' + volId + '-' + dateStr);
+      const presentBtn = row.querySelector('.att-btn.present, [onclick*="Present"]');
+      const absentBtn = row.querySelector('.att-btn.absent,  [onclick*="Absent"]');
+
+      // Toggle: clicking active btn clears it
+      const newStatus = (valInput.value === status) ? '' : status;
+
+      // Reset both
+      presentBtn.classList.remove('present');
+      absentBtn.classList.remove('absent');
+
+      if (newStatus === 'Present') presentBtn.classList.add('present');
+      else if (newStatus === 'Absent') absentBtn.classList.add('absent');
+
+      valInput.value = newStatus;
+
+      // Auto-save via fetch
+      const fd = new FormData();
+      fd.append('volunteer_id', volId);
+      fd.append('date', dateStr);
+      fd.append('status', newStatus);
+      fetch('/organization/attendance/mark', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => { if (data.success) updateDotForDate(dateStr); })
+        .catch(() => { });
+    }
+
+    /* UPDATE DOT COLOR after save */
+    function updateDotForDate(dateStr) {
+      const tab = document.querySelector(`.date-tab[data-date="${dateStr}"]`);
+      if (!tab) return;
+      const panel = document.getElementById('panel-' + dateStr);
+      if (!panel) return;
+      const rows = panel.querySelectorAll('.att-row');
+      let present = 0, absent = 0;
+      rows.forEach(r => {
+        const val = r.querySelector('input[type=hidden]')?.value || '';
+        if (val === 'Present') present++;
+        else if (val === 'Absent') absent++;
+      });
+      const total = rows.length;
+      const dot = tab.querySelector('.dt-dot');
+      if (!dot) return;
+      dot.className = 'dt-dot ' + ((present + absent) === total && total > 0 ? 'done' : (present + absent > 0 ? 'partial' : 'none'));
+    }
+
+    /* SCROLL REVEAL */
+    const io = new IntersectionObserver(e => e.forEach(en => {
+      if (en.isIntersecting) { en.target.style.opacity = '1'; en.target.style.transform = 'none'; io.unobserve(en.target); }
+    }), { threshold: 0.07 });
+    document.querySelectorAll('.att-summary-card, .att-row, .cert-decision-row').forEach(el => {
+      el.style.opacity = '0'; el.style.transform = 'translateY(10px)'; el.style.transition = 'opacity 0.35s ease, transform 0.35s ease'; io.observe(el);
+    });
+  </script>
+</body>
+
+</html>

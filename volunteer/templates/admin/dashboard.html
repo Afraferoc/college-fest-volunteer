@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="layout">
+
+  <!-- Admin Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-toggle">
+      <button id="sidebarToggle" title="Toggle Sidebar"><span>‹</span></button>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:12px; padding:4px 12px 16px; border-bottom:1px solid var(--glass-border); margin-bottom:12px;">
+      <div class="user-avatar" style="width:40px;height:40px;font-size:1rem;flex-shrink:0;background:linear-gradient(135deg,#EF476F,#CC2855);">A</div>
+      <div class="nav-label">
+        <div style="font-weight:600; font-size:0.875rem;">Administrator</div>
+        <div class="role-chip" style="margin-top:3px; background:rgba(239,71,111,0.15); color:var(--red); border-color:rgba(239,71,111,0.3);">🛡️ System</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">Administration</div>
+    <a href="{{ url_for('admin.dashboard') }}" class="sidebar-item active">
+      <span class="sidebar-icon">🏠</span><span class="nav-label">Dashboard</span>
+    </a>
+    <a href="#users-section" class="sidebar-item">
+      <span class="sidebar-icon">👥</span><span class="nav-label">Users</span>
+    </a>
+    <a href="#activities-section" class="sidebar-item">
+      <span class="sidebar-icon">📋</span><span class="nav-label">Activities</span>
+    </a>
+
+    <div class="sidebar-section-label">System</div>
+    <a href="{{ url_for('admin.logout') }}" class="sidebar-item" style="color:var(--red);">
+      <span class="sidebar-icon">🚪</span><span class="nav-label">Logout</span>
+    </a>
+  </aside>
+
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-title">Admin Dashboard 🛡️</div>
+      <div class="page-subtitle">System-wide overview and controls</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon purple">👤</div>
+        <div>
+          <div class="stat-value">{{ stats.total_volunteers | default(0) }}</div>
+          <div class="stat-label">Volunteers</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon cyan">🏢</div>
+        <div>
+          <div class="stat-value">{{ stats.total_organizations | default(0) }}</div>
+          <div class="stat-label">Organizations</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">📋</div>
+        <div>
+          <div class="stat-value">{{ stats.total_activities | default(0) }}</div>
+          <div class="stat-label">Activities</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon yellow">📨</div>
+        <div>
+          <div class="stat-value">{{ stats.total_applications | default(0) }}</div>
+          <div class="stat-label">Applications</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users Table -->
+    <div id="users-section">
+      <div class="flex-between flex-wrap mb-md" style="gap:12px;">
+        <div class="section-title" style="flex:1; margin-bottom:0;">All Users</div>
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="form-control" id="tableSearch" placeholder="Search users...">
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sm btn-primary filter-role" data-role="all">All</button>
+          <button class="btn btn-sm btn-outline filter-role" data-role="volunteer">Volunteers</button>
+          <button class="btn btn-sm btn-outline filter-role" data-role="organization">Organizations</button>
+        </div>
+      </div>
+
+      <div class="table-wrapper mb-lg">
+        <table data-searchable>
+          <thead>
+            <tr>
+              <th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+            <tr data-role="{{ user.role }}">
+              <td>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <div class="user-avatar" style="width:30px;height:30px;font-size:0.75rem;">{{ user.name[0]|upper }}</div>
+                  <span style="font-weight:600;">{{ user.name }}</span>
+                </div>
+              </td>
+              <td class="text-muted">{{ user.email }}</td>
+              <td><span class="badge {{ 'badge-purple' if user.role=='volunteer' else 'badge-cyan' }}">{{ user.role|capitalize }}</span></td>
+              <td class="text-muted">{{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}</td>
+              <td><span class="badge {{ 'badge-green' if user.is_active else 'badge-red' }}">{{ 'Active' if user.is_active else 'Suspended' }}</span></td>
+              <td>
+                <div style="display:flex; gap:6px;">
+                  <a href="{{ url_for('admin.toggle_user', user_id=user.id) }}" class="btn btn-outline btn-sm">
+                    {{ '🔒' if user.is_active else '🔓' }}
+                  </a>
+                  <button class="btn btn-danger btn-sm" data-modal-open="delUser{{ user.id }}">🗑️</button>
+                </div>
+              </td>
+            </tr>
+            <!-- Delete Modal -->
+            <div class="modal-overlay" id="delUser{{ user.id }}">
+              <div class="modal">
+                <button class="modal-close" data-modal-close>✕</button>
+                <div class="modal-title">Delete {{ user.name }}?</div>
+                <div class="modal-body">This will permanently delete the user and all their data. This cannot be undone.</div>
+                <div class="modal-actions">
+                  <button class="btn btn-outline" data-modal-close>Cancel</button>
+                  <a href="{{ url_for('admin.delete_user', user_id=user.id) }}" class="btn btn-danger">Delete</a>
+                </div>
+              </div>
+            </div>
+            {% else %}
+            <tr><td colspan="6" class="text-center" style="padding:48px;"><div class="empty-state"><div class="empty-state-icon">👥</div><div class="empty-state-text">No users yet</div></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Activities Table -->
+    <div id="activities-section">
+      <div class="section-title mb-md">All Activities</div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Title</th><th>Organization</th><th>Date</th><th>Slots</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for act in activities %}
+            <tr>
+              <td style="font-weight:600;">{{ act.title|truncate(35) }}</td>
+              <td class="text-muted">{{ act.organization.name }}</td>
+              <td class="text-muted">{{ act.date.strftime('%d %b %Y') if act.date else '—' }}</td>
+              <td><span class="text-green">{{ act.assigned_count|default(0) }}</span><span class="text-muted">/{{ act.total_slots|default('?') }}</span></td>
+              <td><span class="badge {{ 'badge-green' if act.status=='open' else 'badge-yellow' if act.status=='draft' else 'badge-red' }}">{{ act.status|capitalize }}</span></td>
+              <td>
+                <button class="btn btn-danger btn-sm" data-modal-open="delAct{{ act.id }}">🗑️ Delete</button>
+              </td>
+            </tr>
+            <div class="modal-overlay" id="delAct{{ act.id }}">
+              <div class="modal">
+                <button class="modal-close" data-modal-close>✕</button>
+                <div class="modal-title">Delete Activity?</div>
+                <div class="modal-body">Delete <strong>{{ act.title }}</strong>? All applications will also be removed.</div>
+                <div class="modal-actions">
+                  <button class="btn btn-outline" data-modal-close>Cancel</button>
+                  <a href="{{ url_for('admin.delete_activity', activity_id=act.id) }}" class="btn btn-danger">Delete</a>
+                </div>
+              </div>
+            </div>
+            {% else %}
+            <tr><td colspan="6" class="text-center" style="padding:48px;"><div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-text">No activities yet</div></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.filter-role').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-role').forEach(b => { b.classList.remove('btn-primary'); b.classList.add('btn-outline'); });
+    btn.classList.add('btn-primary'); btn.classList.remove('btn-outline');
+    const role = btn.dataset.role;
+    document.querySelectorAll('tbody tr[data-role]').forEach(row => {
+      row.style.display = (role === 'all' || row.dataset.role === role) ? '' : 'none';
+    });
+  });
+});
+</script>
+{% endblock %}
+{% endblock %}

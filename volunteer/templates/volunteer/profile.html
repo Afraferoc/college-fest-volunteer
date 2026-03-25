@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="layout">
+  {% include 'volunteer/sidebar.html' %}
+
+  <div class="main-content">
+    <div class="page-title mb-lg">My Profile</div>
+
+    <!-- Profile Hero -->
+    <div class="profile-hero">
+      <div class="profile-avatar-lg">{{ current_user.name[0] | upper }}</div>
+      <div>
+        <div class="profile-name">{{ current_user.name }}</div>
+        <div class="text-muted mt-sm">{{ current_user.email }}</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+          <span class="role-chip">🙋 Volunteer</span>
+          {% if volunteer.skills %}
+            {% for skill in volunteer.skills.split(',') %}
+              <span class="skill-tag">{{ skill.strip() }}</span>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Form -->
+    <div class="card">
+      <div class="section-title mb-md">Edit Profile</div>
+      <form action="{{ url_for('volunteer.profile') }}" method="POST" data-validate>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+          <div class="form-group">
+            <label for="name">Full Name</label>
+            <input type="text" id="name" name="name" class="form-control" value="{{ current_user.name }}" required>
+          </div>
+          <div class="form-group">
+            <label for="phone">Phone</label>
+            <input type="tel" id="phone" name="phone" class="form-control" value="{{ volunteer.phone | default('') }}" placeholder="+91 9876543210">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="bio">Bio</label>
+          <textarea id="bio" name="bio" class="form-control" placeholder="Tell organizations a little about yourself...">{{ volunteer.bio | default('') }}</textarea>
+        </div>
+
+        <!-- Skills with tag input -->
+        <div class="form-group">
+          <label for="skillInput">Skills</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;" id="skillTags"></div>
+          <input type="text" id="skillInput" class="form-control" placeholder="Type a skill and press Enter (e.g. Photography)">
+          <input type="hidden" id="skills" name="skills" value="{{ volunteer.skills | default('') }}">
+          <div class="text-muted mt-sm" style="font-size:0.75rem;">Press Enter or comma to add each skill</div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+          <div class="form-group">
+            <label for="college">College / Institution</label>
+            <input type="text" id="college" name="college" class="form-control" value="{{ volunteer.college | default('') }}" placeholder="Your institution name">
+          </div>
+          <div class="form-group">
+            <label for="year">Year of Study</label>
+            <select id="year" name="year" class="form-control">
+              <option value="">Select year</option>
+              {% for y in ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Postgraduate', 'Alumni'] %}
+              <option value="{{ y }}" {% if volunteer.year == y %}selected{% endif %}>{{ y }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </form>
+    </div>
+
+    <!-- Stats Summary -->
+    <div class="stats-grid mt-lg">
+      <div class="stat-card">
+        <div class="stat-icon purple">📨</div>
+        <div>
+          <div class="stat-value">{{ stats.total_applied | default(0) }}</div>
+          <div class="stat-label">Total Applied</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">✅</div>
+        <div>
+          <div class="stat-value">{{ stats.total_completed | default(0) }}</div>
+          <div class="stat-label">Completed</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon cyan">🏅</div>
+        <div>
+          <div class="stat-value">{{ stats.certificates | default(0) }}</div>
+          <div class="stat-label">Certificates</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Change Password -->
+    <div class="card mt-lg">
+      <div class="section-title mb-md">Change Password</div>
+      <form action="{{ url_for('volunteer.change_password') }}" method="POST" data-validate>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; flex-wrap:wrap;">
+          <div class="form-group">
+            <label for="old_pw">Current Password</label>
+            <input type="password" id="old_pw" name="old_password" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="new_pw">New Password</label>
+            <input type="password" id="new_pw" name="new_password" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="confirm_pw">Confirm New</label>
+            <input type="password" id="confirm_pw" name="confirm_password" class="form-control" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-outline">Update Password</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

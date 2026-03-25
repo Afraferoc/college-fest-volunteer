@@ -1,0 +1,47 @@
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-toggle">
+    <button id="sidebarToggle" title="Toggle Sidebar"><span>‹</span></button>
+  </div>
+
+  <!-- User Info -->
+  <div style="display:flex; align-items:center; gap:12px; padding:4px 12px 16px; border-bottom:1px solid var(--glass-border); margin-bottom:12px;">
+    <div class="user-avatar" style="width:40px;height:40px;font-size:1rem;flex-shrink:0;">
+      {{ current_user.name[0] | upper }}
+    </div>
+    <div class="nav-label" style="overflow:hidden;">
+      <div style="font-weight:600; font-size:0.875rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ current_user.name }}</div>
+      <div class="role-chip" style="margin-top:3px;">Volunteer</div>
+    </div>
+  </div>
+
+  <div class="sidebar-section-label">Navigation</div>
+
+  <a href="{{ url_for('volunteer.dashboard') }}" class="sidebar-item {% if request.endpoint == 'volunteer.dashboard' %}active{% endif %}">
+    <span class="sidebar-icon">🏠</span>
+    <span class="nav-label">Dashboard</span>
+  </a>
+  <a href="{{ url_for('volunteer.activities') }}" class="sidebar-item {% if request.endpoint == 'volunteer.activities' %}active{% endif %}">
+    <span class="sidebar-icon">📋</span>
+    <span class="nav-label">Browse Activities</span>
+  </a>
+  <a href="{{ url_for('volunteer.profile') }}" class="sidebar-item {% if request.endpoint == 'volunteer.profile' %}active{% endif %}">
+    <span class="sidebar-icon">👤</span>
+    <span class="nav-label">My Profile</span>
+  </a>
+
+  <div class="sidebar-section-label">My Applications</div>
+  <a href="{{ url_for('volunteer.dashboard') }}#applied" class="sidebar-item">
+    <span class="sidebar-icon">🟡</span>
+    <span class="nav-label">Applied</span>
+  </a>
+  <a href="{{ url_for('volunteer.dashboard') }}#approved" class="sidebar-item">
+    <span class="sidebar-icon">🟢</span>
+    <span class="nav-label">Approved</span>
+  </a>
+
+  <div class="sidebar-section-label">Account</div>
+  <a href="{{ url_for('auth.logout') }}" class="sidebar-item" style="color:var(--red);">
+    <span class="sidebar-icon">🚪</span>
+    <span class="nav-label">Logout</span>
+  </a>
+</aside>

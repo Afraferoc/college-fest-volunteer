@@ -1,0 +1,3240 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — VolunteerHub</title>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    :root {
+      --pink: #ff416c;
+      --pink-dim: rgba(255, 65, 108, 0.12);
+      --purple: #6a11cb;
+      --cyan: #00c6ff;
+      --green: #4dd97a;
+      --yellow: #ffc832;
+      --bg: #07071a;
+      --bg2: #0b0b22;
+      --card: #10102a;
+      --card2: #13132e;
+      --border: rgba(255, 255, 255, 0.07);
+      --border-h: rgba(255, 65, 108, 0.25);
+      --text: #f0f0ff;
+      --text2: #c0c0e8;
+      --muted: rgba(240, 240, 255, 0.42);
+      --input-bg: rgba(255, 255, 255, 0.04);
+      --grad: linear-gradient(135deg, var(--pink), var(--purple), var(--cyan));
+      --grad2: linear-gradient(135deg, var(--pink), var(--purple));
+      --shadow: rgba(0, 0, 0, 0.5);
+      --sidebar-w: 250px;
+      --topbar-h: 64px;
+    }
+
+    html.light {
+      --bg: #eef0fb;
+      --bg2: #e8eaf6;
+      --card: #ffffff;
+      --card2: #f5f6ff;
+      --border: rgba(0, 0, 0, 0.07);
+      --border-h: rgba(255, 65, 108, 0.2);
+      --text: #0d0d2b;
+      --text2: #3a3a6a;
+      --muted: rgba(10, 10, 40, 0.45);
+      --input-bg: rgba(0, 0, 0, 0.03);
+      --shadow: rgba(0, 0, 0, 0.1);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      overflow-x: hidden;
+      transition: background .35s, color .35s;
+    }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: .022;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    }
+
+    .blobs {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(130px);
+      opacity: .13;
+      animation: drift 22s ease-in-out infinite alternate;
+    }
+
+    html.light .blob {
+      opacity: .045;
+    }
+
+    .blob-1 {
+      width: 700px;
+      height: 700px;
+      background: var(--purple);
+      top: -200px;
+      left: 200px;
+      animation-duration: 24s;
+    }
+
+    .blob-2 {
+      width: 500px;
+      height: 500px;
+      background: var(--pink);
+      bottom: -100px;
+      right: -80px;
+      animation-duration: 19s;
+      animation-delay: -9s;
+    }
+
+    .blob-3 {
+      width: 350px;
+      height: 350px;
+      background: var(--cyan);
+      top: 45%;
+      left: 50%;
+      animation-duration: 27s;
+      animation-delay: -5s;
+    }
+
+    @keyframes drift {
+      from {
+        transform: translate(0, 0) scale(1)
+      }
+
+      to {
+        transform: translate(60px, 40px) scale(1.1)
+      }
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 200;
+      transition: background .35s, border-color .35s, transform .35s;
+    }
+
+    .sidebar-header {
+      padding: 22px 20px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 20px;
+      text-decoration: none;
+      color: var(--text);
+      letter-spacing: -.5px;
+      transition: color .35s;
+    }
+
+    .brand span {
+      background: var(--grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sidebar-illustration {
+      margin: 20px 16px 4px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(106, 17, 203, .15), rgba(255, 65, 108, .08));
+      border: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sidebar-illustration svg {
+      width: 100%;
+      height: 90px;
+    }
+
+    .sidebar-illus-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .8px;
+      text-transform: uppercase;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow-y: auto;
+    }
+
+    .nav-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 12px 8px 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+      transition: background .2s, color .2s, transform .15s;
+    }
+
+    .nav-item i {
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 65, 108, .07);
+      color: var(--text);
+      transform: translateX(2px);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(255, 65, 108, .15), rgba(106, 17, 203, .1));
+      color: var(--pink);
+      border: 1px solid rgba(255, 65, 108, .18);
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 10px;
+      background: var(--grad2);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-item-logout:hover {
+      background: rgba(255, 65, 108, .08);
+      color: var(--pink);
+    }
+
+    .sidebar-footer {
+      padding: 16px 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar-user {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background .2s, border-color .2s;
+    }
+
+    .sidebar-user:hover {
+      background: rgba(255, 65, 108, .07);
+      border-color: var(--border-h);
+    }
+
+    .sidebar-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      background: var(--grad2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      color: #fff;
+      overflow: hidden;
+      font-weight: 700;
+    }
+
+    .sidebar-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .sidebar-user-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sidebar-user-name {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sidebar-user-role {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* MAIN */
+    .main-wrapper {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* TOPBAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 300;
+      height: var(--topbar-h);
+      background: rgba(7, 7, 26, .92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      transition: background .35s, border-color .35s;
+    }
+
+    html.light .topbar {
+      background: rgba(238, 240, 251, .95);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar-breadcrumb {
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .topbar-breadcrumb span {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 18px;
+      cursor: pointer;
+      transition: background .2s, color .2s, border-color .2s;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: var(--pink-dim);
+      color: var(--pink);
+      border-color: var(--border-h);
+    }
+
+    #menuToggle {
+      display: none;
+    }
+
+    /* BELL */
+    .bell-wrap {
+      position: relative;
+    }
+
+    .bell-dot {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 9px;
+      background: var(--pink);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      border: 2px solid var(--bg);
+      pointer-events: none;
+      animation: bell-pop .4s cubic-bezier(.34, 1.56, .64, 1) both;
+    }
+
+    html.light .bell-dot {
+      border-color: var(--card);
+    }
+
+    @keyframes bell-pop {
+      from {
+        transform: scale(0)
+      }
+
+      to {
+        transform: scale(1)
+      }
+    }
+
+    .bell-dropdown {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: 310px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 20px 60px var(--shadow);
+      z-index: 400;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px) scale(.96);
+      transform-origin: top right;
+      transition: opacity .22s cubic-bezier(.16, 1, .3, 1), transform .22s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .bell-dropdown.open {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateY(0) scale(1);
+    }
+
+    .bell-head {
+      padding: 13px 18px 11px;
+      border-bottom: 1px solid var(--border);
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    .bell-head i {
+      color: var(--pink);
+    }
+
+    .bell-count {
+      margin-left: auto;
+      padding: 2px 8px;
+      border-radius: 50px;
+      background: rgba(255, 65, 108, .12);
+      color: var(--pink);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .bell-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 18px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: background .15s, transform .15s;
+    }
+
+    .bell-item:last-child {
+      border-bottom: none;
+    }
+
+    .bell-item:hover {
+      background: rgba(255, 65, 108, .05);
+      transform: translateX(3px);
+    }
+
+    .bell-item-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      background: rgba(255, 200, 50, .12);
+      border: 1px solid rgba(255, 200, 50, .22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color: var(--yellow);
+    }
+
+    .bell-item-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .bell-item-sub {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .bell-empty {
+      padding: 28px 18px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bell-empty i {
+      font-size: 28px;
+      opacity: .35;
+    }
+
+    .row-notif-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--pink);
+      margin-left: 7px;
+      vertical-align: middle;
+      flex-shrink: 0;
+      animation: pulse-dot 1.8s ease infinite;
+    }
+
+    @keyframes pulse-dot {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(255, 65, 108, .5)
+      }
+
+      50% {
+        box-shadow: 0 0 0 6px rgba(255, 65, 108, 0)
+      }
+    }
+
+    /* PAGE CONTENT */
+    .page-content {
+      flex: 1;
+      padding: 28px 32px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .hero-banner {
+      border-radius: 24px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      min-height: 140px;
+      transition: background .35s, border-color .35s, box-shadow .3s;
+      animation: slideDown .6s cubic-bezier(.16, 1, .3, 1) both;
+    }
+
+    .hero-banner::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent 0%, var(--pink) 30%, var(--cyan) 70%, transparent 100%);
+    }
+
+    .hero-banner:hover {
+      box-shadow: 0 16px 60px rgba(0, 0, 0, .3);
+      border-color: var(--border-h);
+    }
+
+    .hero-left {
+      padding: 28px 32px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .hero-avatar {
+      width: 70px;
+      height: 70px;
+      border-radius: 20px;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(255, 65, 108, .18), rgba(106, 17, 203, .22));
+      border: 2px solid rgba(255, 65, 108, .3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      color: var(--pink);
+      overflow: hidden;
+      transition: transform .3s, box-shadow .3s;
+      cursor: pointer;
+    }
+
+    .hero-avatar:hover {
+      transform: scale(1.07);
+      box-shadow: 0 0 0 5px rgba(255, 65, 108, .15);
+    }
+
+    .hero-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .hero-text h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -.4px;
+      margin-bottom: 5px;
+    }
+
+    .hero-text p {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .hero-right {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .hero-illus {
+      position: absolute;
+      right: 220px;
+      top: 50%;
+      transform: translateY(-50%);
+      opacity: .07;
+      pointer-events: none;
+    }
+
+    html.light .hero-illus {
+      opacity: .04;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      background: var(--grad2);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 5px 24px rgba(255, 65, 108, .3);
+      transition: transform .2s, box-shadow .2s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 10px 36px rgba(255, 65, 108, .5);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+      transition: background .35s, border-color .25s, box-shadow .25s, transform .25s;
+      animation: fadeUp .5s ease both;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 48px var(--shadow);
+      border-color: var(--border-h);
+    }
+
+    .stat-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .stat-icon.pink {
+      background: rgba(255, 65, 108, .12);
+      color: var(--pink);
+    }
+
+    .stat-icon.purple {
+      background: rgba(106, 17, 203, .14);
+      color: #a76ff0;
+    }
+
+    .stat-icon.cyan {
+      background: rgba(0, 198, 255, .1);
+      color: var(--cyan);
+    }
+
+    .stat-icon.green {
+      background: rgba(77, 217, 122, .1);
+      color: var(--green);
+    }
+
+    .stat-trend {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 50px;
+    }
+
+    .stat-trend.up {
+      background: rgba(77, 217, 122, .1);
+      color: var(--green);
+    }
+
+    .stat-trend.neu {
+      background: rgba(0, 198, 255, .1);
+      color: var(--cyan);
+    }
+
+    .stat-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .stat-bar-wrap {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .stat-bar {
+      height: 100%;
+      border-radius: 2px;
+      background: var(--grad2);
+      transition: width 1.2s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .section-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 65, 108, .1);
+      border: 1px solid rgba(255, 65, 108, .2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      color: var(--pink);
+      transition: transform .2s;
+    }
+
+    .section-header:hover .section-icon {
+      transform: rotate(-8deg) scale(1.1);
+    }
+
+    .section-header h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -.3px;
+    }
+
+    .section-count {
+      margin-left: auto;
+      padding: 2px 10px;
+      border-radius: 50px;
+      background: rgba(255, 65, 108, .1);
+      border: 1px solid rgba(255, 65, 108, .2);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--pink);
+    }
+
+    .flash-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: fadeUp .4s ease;
+    }
+
+    .flash {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .flash.success {
+      background: rgba(77, 217, 122, .08);
+      border: 1px solid rgba(77, 217, 122, .2);
+      color: var(--green);
+    }
+
+    .flash.warning {
+      background: rgba(255, 200, 50, .08);
+      border: 1px solid rgba(255, 200, 50, .2);
+      color: var(--yellow);
+    }
+
+    .flash.error {
+      background: rgba(255, 65, 108, .08);
+      border: 1px solid rgba(255, 65, 108, .2);
+      color: #ff8fa3;
+    }
+
+    .flash i {
+      font-size: 18px;
+    }
+
+    .flash-close {
+      margin-left: auto;
+      cursor: pointer;
+      opacity: .6;
+      font-size: 16px;
+      background: none;
+      border: none;
+      color: inherit;
+      transition: opacity .2s;
+    }
+
+    .flash-close:hover {
+      opacity: 1;
+    }
+
+    .skills-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      transition: background .35s, border-color .35s, box-shadow .3s;
+    }
+
+    .skills-card:hover {
+      box-shadow: 0 12px 40px var(--shadow);
+      border-color: rgba(255, 65, 108, .12);
+    }
+
+    .skills-status {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .skills-status.unlocked {
+      background: rgba(77, 217, 122, .07);
+      border: 1px solid rgba(77, 217, 122, .18);
+      color: var(--green);
+    }
+
+    .skills-status.locked {
+      background: rgba(255, 65, 108, .07);
+      border: 1px solid rgba(255, 65, 108, .18);
+      color: #ff8fa3;
+    }
+
+    .skills-status i {
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .skill-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 18px;
+    }
+
+    .skill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 13px;
+      border-radius: 50px;
+      background: rgba(106, 17, 203, .12);
+      border: 1px solid rgba(106, 17, 203, .22);
+      font-size: 12px;
+      font-weight: 600;
+      color: #b07df5;
+      cursor: default;
+      transition: transform .2s, background .2s;
+    }
+
+    .skill-tag:hover {
+      transform: translateY(-2px) scale(1.04);
+      background: rgba(106, 17, 203, .2);
+    }
+
+    .skills-form {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .skills-input {
+      flex: 1;
+      padding: 11px 14px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .skills-input:focus {
+      border-color: rgba(255, 65, 108, .4);
+      box-shadow: 0 0 0 3px rgba(255, 65, 108, .08);
+    }
+
+    .btn-save {
+      padding: 11px 18px;
+      border-radius: 11px;
+      border: none;
+      cursor: pointer;
+      background: var(--grad2);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(255, 65, 108, .28);
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .btn-save:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(255, 65, 108, .5);
+    }
+
+    .skills-hint {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+
+    .skill-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .chip-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .skill-chip {
+      padding: 4px 11px;
+      border-radius: 50px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, color .2s, transform .15s;
+    }
+
+    .skill-chip:hover {
+      background: rgba(255, 65, 108, .1);
+      border-color: rgba(255, 65, 108, .3);
+      color: var(--pink);
+      transform: scale(1.06);
+    }
+
+    .activities-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .activity-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform .25s, border-color .25s, box-shadow .25s, background .35s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .activity-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--grad2);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .35s cubic-bezier(.34, 1.56, .64, 1);
+    }
+
+    .activity-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(255, 65, 108, .25);
+      box-shadow: 0 18px 54px var(--shadow);
+    }
+
+    .activity-card:hover::after {
+      transform: scaleX(1);
+    }
+
+    .activity-card.locked {
+      opacity: .68;
+    }
+
+    .activity-img {
+      height: 90px;
+      border-radius: 12px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(106, 17, 203, .15), rgba(0, 198, 255, .1));
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+    }
+
+    .activity-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .activity-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .activity-date {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .activity-date i {
+      color: var(--cyan);
+    }
+
+    .req-skills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .req-skill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 50px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .req-skill.have {
+      background: rgba(77, 217, 122, .1);
+      border: 1px solid rgba(77, 217, 122, .22);
+      color: var(--green);
+    }
+
+    .req-skill.missing {
+      background: rgba(255, 65, 108, .1);
+      border: 1px solid rgba(255, 65, 108, .22);
+      color: #ff8fa3;
+    }
+
+    .activity-warning {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      padding: 9px 12px;
+      background: rgba(255, 200, 50, .06);
+      border: 1px solid rgba(255, 200, 50, .18);
+      border-radius: 9px;
+      font-size: 12px;
+      color: var(--yellow);
+    }
+
+    .btn-join {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      background: var(--grad2);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 4px 16px rgba(255, 65, 108, .25);
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .btn-join:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(255, 65, 108, .5);
+    }
+
+    .btn-join-disabled {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: 50px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: not-allowed;
+      opacity: .55;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 48px 32px;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .empty-state i {
+      font-size: 44px;
+      opacity: .35;
+    }
+
+    .joined-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .joined-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 20px;
+      cursor: pointer;
+      transition: transform .22s, border-color .22s, box-shadow .22s, background .35s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .joined-row::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--grad2);
+      transform: scaleY(0);
+      transform-origin: bottom;
+      transition: transform .3s cubic-bezier(.34, 1.56, .64, 1);
+      border-radius: 0 2px 2px 0;
+    }
+
+    .joined-row:hover {
+      transform: translateX(4px);
+      border-color: rgba(255, 65, 108, .18);
+      box-shadow: 0 6px 28px var(--shadow);
+    }
+
+    .joined-row:hover::before {
+      transform: scaleY(1);
+    }
+
+    .joined-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: rgba(255, 65, 108, .1);
+      border: 1px solid rgba(255, 65, 108, .2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--pink);
+      flex-shrink: 0;
+    }
+
+    .joined-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      flex: 1;
+      min-width: 100px;
+      display: flex;
+      align-items: center;
+    }
+
+    .joined-date {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .joined-date i {
+      color: var(--cyan);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 50px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-pending {
+      background: rgba(255, 200, 50, .1);
+      border: 1px solid rgba(255, 200, 50, .2);
+      color: var(--yellow);
+    }
+
+    .badge-present {
+      background: rgba(77, 217, 122, .1);
+      border: 1px solid rgba(77, 217, 122, .2);
+      color: var(--green);
+    }
+
+    .badge-rating {
+      background: rgba(0, 198, 255, .1);
+      border: 1px solid rgba(0, 198, 255, .18);
+      color: var(--cyan);
+    }
+
+    .btn-cert {
+      margin-left: 4px;
+      padding: 5px 12px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #6a11cb, #2575fc);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: opacity .2s, transform .2s;
+    }
+
+    .btn-cert:hover {
+      opacity: .85;
+      transform: translateY(-1px);
+    }
+
+    .widget {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      transition: background .35s, border-color .35s, box-shadow .3s;
+      animation: fadeUp .5s ease both;
+    }
+
+    .widget:hover {
+      box-shadow: 0 10px 36px var(--shadow);
+    }
+
+    .widget-header {
+      padding: 16px 18px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .widget-header h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .widget-header i {
+      color: var(--pink);
+      font-size: 18px;
+    }
+
+    .widget-body {
+      padding: 16px 18px;
+    }
+
+    .progress-item {
+      margin-bottom: 14px;
+    }
+
+    .progress-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .progress-label span:last-child {
+      color: var(--muted);
+    }
+
+    .progress-track {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: var(--grad2);
+      transition: width 1.2s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .progress-fill.cyan {
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+    }
+
+    .progress-fill.green {
+      background: linear-gradient(90deg, var(--green), var(--cyan));
+    }
+
+    .tip-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tip-item:last-child {
+      border-bottom: none;
+    }
+
+    .tip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--grad2);
+      flex-shrink: 0;
+      margin-top: 5px;
+    }
+
+    .tip-text {
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.5;
+    }
+
+    .illus-widget {
+      background: linear-gradient(135deg, rgba(106, 17, 203, .14), rgba(0, 198, 255, .07));
+      border: 1px solid rgba(106, 17, 203, .2);
+    }
+
+    .illus-widget .widget-header {
+      border-bottom-color: rgba(106, 17, 203, .15);
+    }
+
+    footer {
+      position: relative;
+      z-index: 2;
+      border-top: 1px solid var(--border);
+      padding: 20px 32px;
+      background: var(--card2);
+      transition: background .35s, border-color .35s;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-brand {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .footer-brand span {
+      background: var(--grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+    }
+
+    .footer-links a {
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color .2s;
+    }
+
+    .footer-links a:hover {
+      color: var(--pink);
+    }
+
+    .footer-copy {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* OVERLAY */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(0, 0, 0, .55);
+      backdrop-filter: blur(5px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .35s;
+    }
+
+    .overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    /* PROFILE PANEL */
+    .profile-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 600;
+      width: 420px;
+      max-width: 95vw;
+      background: var(--card);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform .4s cubic-bezier(.16, 1, .3, 1), background .35s, border-color .35s;
+      overflow-y: auto;
+    }
+
+    .profile-panel.open {
+      transform: translateX(0);
+      box-shadow: -20px 0 60px rgba(0, 0, 0, .4);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 22px 22px 0;
+      position: sticky;
+      top: 0;
+      background: var(--card);
+      z-index: 1;
+      transition: background .35s;
+    }
+
+    .panel-head h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .btn-close {
+      margin-left: auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 19px;
+      cursor: pointer;
+      transition: background .2s, color .2s, transform .2s;
+    }
+
+    .btn-close:hover {
+      background: rgba(255, 65, 108, .12);
+      color: var(--pink);
+      transform: rotate(90deg);
+    }
+
+    /* ── 4-tab row: wraps on narrow panels ── */
+    .panel-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 14px 22px 0;
+      position: sticky;
+      top: 64px;
+      background: var(--card);
+      z-index: 1;
+      transition: background .35s;
+      flex-wrap: wrap;
+    }
+
+    .panel-tab {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 4px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, color .2s;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .panel-tab i {
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .panel-tab.active {
+      background: rgba(255, 65, 108, .12);
+      color: var(--pink);
+    }
+
+    .panel-tab:not(.active):hover {
+      background: rgba(255, 255, 255, .05);
+      color: var(--text);
+    }
+
+    .panel-body {
+      flex: 1;
+      padding: 18px 22px 28px;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+      animation: fadeUp .3s ease;
+    }
+
+    .panel-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* photo upload */
+    .avatar-upload-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 22px;
+      background: var(--input-bg);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      transition: border-color .2s;
+    }
+
+    .avatar-upload-area:hover {
+      border-color: rgba(255, 65, 108, .35);
+    }
+
+    .avatar-preview-wrap {
+      position: relative;
+    }
+
+    .avatar-preview {
+      width: 86px;
+      height: 86px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(255, 65, 108, .1), rgba(106, 17, 203, .16));
+      border: 2px solid rgba(255, 65, 108, .22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      color: var(--pink);
+      overflow: hidden;
+      transition: transform .3s;
+    }
+
+    .avatar-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .avatar-edit-badge {
+      position: absolute;
+      bottom: -5px;
+      right: -5px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--pink);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      cursor: pointer;
+      border: 2px solid var(--card);
+      transition: transform .2s;
+    }
+
+    .avatar-edit-badge:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .btn-choose {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: 9px;
+      background: rgba(255, 65, 108, .1);
+      border: 1px solid rgba(255, 65, 108, .22);
+      color: var(--pink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+    }
+
+    .btn-choose:hover {
+      background: rgba(255, 65, 108, .18);
+    }
+
+    .btn-upload {
+      width: 100%;
+      padding: 11px;
+      border-radius: 11px;
+      border: none;
+      cursor: pointer;
+      background: var(--grad2);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 4px 18px rgba(255, 65, 108, .28);
+      margin-top: 8px;
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .btn-upload:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(255, 65, 108, .5);
+    }
+
+    .avatar-info p {
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 3px;
+    }
+
+    .avatar-info span {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+      text-align: center;
+    }
+
+    /* form elements */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .form-hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 11px 13px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .form-input:focus {
+      border-color: rgba(255, 65, 108, .4);
+      box-shadow: 0 0 0 3px rgba(255, 65, 108, .08);
+    }
+
+    .form-input::placeholder {
+      color: var(--muted);
+    }
+
+    .btn-panel-submit {
+      width: 100%;
+      padding: 11px;
+      border-radius: 11px;
+      border: none;
+      cursor: pointer;
+      background: var(--grad2);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 4px 18px rgba(255, 65, 108, .28);
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .btn-panel-submit:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(255, 65, 108, .5);
+    }
+
+    .pw-wrap {
+      position: relative;
+    }
+
+    .pw-wrap .form-input {
+      padding-right: 42px;
+    }
+
+    .pw-toggle {
+      position: absolute;
+      right: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      transition: color .2s;
+    }
+
+    .pw-toggle:hover {
+      color: var(--pink);
+    }
+
+    .pw-strength {
+      display: flex;
+      gap: 4px;
+      margin-top: 7px;
+    }
+
+    .pw-bar {
+      flex: 1;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border);
+      transition: background .3s;
+    }
+
+    .pw-bar.weak {
+      background: var(--pink);
+    }
+
+    .pw-bar.medium {
+      background: var(--yellow);
+    }
+
+    .pw-bar.strong {
+      background: var(--green);
+    }
+
+    /* ── DETAILS TAB extras ── */
+    .name-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .name-grid .form-group {
+      margin-bottom: 0;
+    }
+
+    .input-icon-wrap {
+      position: relative;
+    }
+
+    .input-icon-wrap i {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 15px;
+      pointer-events: none;
+    }
+
+    .input-icon-wrap .form-input {
+      padding-left: 38px;
+    }
+
+    .details-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 11px 14px;
+      background: rgba(0, 198, 255, .05);
+      border: 1px solid rgba(0, 198, 255, .15);
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .details-note i {
+      color: var(--cyan);
+      font-size: 14px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* ACTIVITY MODAL */
+    .activity-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      z-index: 600;
+      transform: translate(-50%, -46%) scale(.94);
+      width: 520px;
+      max-width: 95vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 32px 100px rgba(0, 0, 0, .6);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .35s cubic-bezier(.16, 1, .3, 1), transform .35s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .activity-modal.open {
+      opacity: 1;
+      pointer-events: all;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .activity-modal-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 22px 24px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--card);
+      z-index: 1;
+    }
+
+    .activity-modal-head h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      flex: 1;
+    }
+
+    .activity-modal-body {
+      padding: 22px 24px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .modal-status-banner {
+      padding: 14px 18px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .modal-status-banner i {
+      font-size: 20px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .modal-status-banner.assigned {
+      background: rgba(255, 200, 50, .08);
+      border: 1px solid rgba(255, 200, 50, .25);
+      color: var(--yellow);
+    }
+
+    .modal-status-banner.approved {
+      background: rgba(77, 217, 122, .07);
+      border: 1px solid rgba(77, 217, 122, .22);
+      color: var(--green);
+    }
+
+    .modal-status-banner.applied {
+      background: rgba(0, 198, 255, .07);
+      border: 1px solid rgba(0, 198, 255, .22);
+      color: var(--cyan);
+    }
+
+    .modal-detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .modal-detail-item {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color .2s, background .2s;
+    }
+
+    .modal-detail-item:hover {
+      border-color: rgba(255, 65, 108, .2);
+      background: rgba(255, 65, 108, .03);
+    }
+
+    .modal-detail-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .modal-detail-label i {
+      font-size: 13px;
+      color: var(--pink);
+    }
+
+    .modal-detail-val {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .modal-cert-box {
+      background: rgba(77, 217, 122, .06);
+      border: 1px solid rgba(77, 217, 122, .22);
+      border-radius: 16px;
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .cert-icon {
+      font-size: 36px;
+      color: var(--green);
+      flex-shrink: 0;
+    }
+
+    .cert-text {
+      flex: 1;
+    }
+
+    .cert-text strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .cert-text span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 20px;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--green), var(--cyan));
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 18px rgba(77, 217, 122, .3);
+      transition: transform .2s, box-shadow .2s;
+      flex-shrink: 0;
+    }
+
+    .btn-download:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(77, 217, 122, .5);
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-16px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    @media (max-width:1100px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .two-col {
+        grid-template-columns: 1fr
+      }
+    }
+
+    @media (max-width:860px) {
+      .sidebar {
+        transform: translateX(-100%)
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+        box-shadow: 8px 0 40px rgba(0, 0, 0, .4)
+      }
+
+      .main-wrapper {
+        margin-left: 0
+      }
+
+      #menuToggle {
+        display: flex !important
+      }
+    }
+
+    @media (max-width:600px) {
+      .page-content {
+        padding: 18px 16px 40px
+      }
+
+      .hero-banner {
+        grid-template-columns: 1fr
+      }
+
+      .hero-right {
+        align-items: flex-start;
+        padding: 0 28px 28px
+      }
+
+      .hero-illus {
+        display: none
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .topbar {
+        padding: 0 16px
+      }
+
+      .modal-detail-grid {
+        grid-template-columns: 1fr
+      }
+
+      .name-grid {
+        grid-template-columns: 1fr
+      }
+    }
+
+    @media (max-width:400px) {
+      .stats-grid {
+        grid-template-columns: 1fr
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="grain" aria-hidden="true"></div>
+  <div class="blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <!-- ═══════════ SIDEBAR ═══════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <a href="/" class="brand">Volunteer<span>Hub</span></a>
+    </div>
+    <div class="sidebar-illustration">
+      <svg viewBox="0 0 200 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="100" cy="82" rx="85" ry="6" fill="rgba(106,17,203,0.18)" />
+        <circle cx="60" cy="28" r="12" fill="rgba(255,65,108,0.5)" stroke="rgba(255,65,108,0.8)" stroke-width="1.5" />
+        <path d="M48 55 Q60 44 72 55 L75 78 H45 Z" fill="rgba(255,65,108,0.35)" stroke="rgba(255,65,108,0.6)"
+          stroke-width="1" />
+        <line x1="48" y1="60" x2="38" y2="72" stroke="rgba(255,65,108,0.6)" stroke-width="2" stroke-linecap="round" />
+        <line x1="72" y1="60" x2="80" y2="68" stroke="rgba(255,65,108,0.6)" stroke-width="2" stroke-linecap="round" />
+        <path d="M80 64 C80 62 82 60 84 62 C86 60 88 62 88 64 C88 67 84 70 84 70 C84 70 80 67 80 64Z"
+          fill="rgba(255,65,108,0.9)" />
+        <circle cx="138" cy="26" r="11" fill="rgba(0,198,255,0.45)" stroke="rgba(0,198,255,0.7)" stroke-width="1.5" />
+        <path d="M127 52 Q138 42 149 52 L152 78 H124 Z" fill="rgba(0,198,255,0.25)" stroke="rgba(0,198,255,0.5)"
+          stroke-width="1" />
+        <line x1="127" y1="58" x2="117" y2="68" stroke="rgba(0,198,255,0.5)" stroke-width="2" stroke-linecap="round" />
+        <line x1="149" y1="58" x2="158" y2="66" stroke="rgba(0,198,255,0.5)" stroke-width="2" stroke-linecap="round" />
+        <path d="M158 60 L160 65 L165 65 L161 68 L163 73 L158 70 L153 73 L155 68 L151 65 L156 65 Z"
+          fill="rgba(255,200,50,0.9)" />
+        <path d="M72 65 Q100 58 117 65" stroke="rgba(77,217,122,0.5)" stroke-width="1.5" stroke-dasharray="4 3"
+          stroke-linecap="round" />
+        <circle cx="100" cy="20" r="3" fill="rgba(255,65,108,0.4)" />
+        <circle cx="94" cy="12" r="2" fill="rgba(255,65,108,0.25)" />
+        <circle cx="107" cy="14" r="2.5" fill="rgba(255,65,108,0.3)" />
+      </svg>
+      <span class="sidebar-illus-label">Making an impact</span>
+    </div>
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">Main</span>
+      <a href="/volunteer/dashboard" class="nav-item active"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+      <button class="nav-item" onclick="scrollToSection('available-section')"><i class="ri-calendar-event-line"></i>
+        Available Activities<span class="nav-badge" id="sb-avail">0</span></button>
+      <button class="nav-item" onclick="scrollToSection('joined-section')"><i class="ri-checkbox-circle-line"></i> My
+        Activities<span class="nav-badge" id="sb-joined">0</span></button>
+      <button class="nav-item" onclick="scrollToSection('skills-section')"><i class="ri-tools-line"></i> My
+        Skills</button>
+      <span class="nav-section-label">Profile</span>
+      <button class="nav-item" onclick="openPanel('tab-details')"><i class="ri-user-line"></i> Edit Details</button>
+      <button class="nav-item" onclick="openPanel('tab-photo')"><i class="ri-image-edit-line"></i> Edit Photo</button>
+      <button class="nav-item" onclick="openPanel('tab-skills')"><i class="ri-tools-line"></i> Manage Skills</button>
+      <button class="nav-item" onclick="openPanel('tab-password')"><i class="ri-lock-password-line"></i> Change
+        Password</button>
+      <span class="nav-section-label">Account</span>
+      <a href="/logout" class="nav-item nav-item-logout"><i class="ri-logout-box-r-line"></i> Logout</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="openPanel('tab-details')">
+        <div class="sidebar-avatar">
+          {% if profile_picture %}<img src="/static/uploads/avatars/{{ profile_picture }}" alt="Avatar" />
+          {% else %}{{ first_name[0]|upper if first_name else 'V' }}{% endif %}
+        </div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name">{{ first_name }} {{ last_name if last_name else '' }}</div>
+          <div class="sidebar-user-role">Volunteer</div>
+        </div>
+        <i class="ri-settings-3-line" style="color:var(--muted);font-size:16px;"></i>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══════════ MAIN ═══════════ -->
+  <div class="main-wrapper">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" id="menuToggle" aria-label="Open menu"><i class="ri-menu-line"></i></button>
+        <div class="topbar-breadcrumb">
+          <i class="ri-home-4-line"></i><i class="ri-arrow-right-s-line"></i><span>Dashboard</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" id="themeToggle" title="Toggle theme"><i class="ri-sun-line"
+            id="themeIcon"></i></button>
+        <div class="bell-wrap">
+          <button class="icon-btn" id="bellBtn" title="Notifications">
+            <i class="ri-notification-3-line"></i>
+            {% set new_assignments = [] %}
+            {% for j in joined %}{% if j[6] in ('Assigned','Awaiting Approval') %}{% set _ = new_assignments.append(j)
+            %}{% endif %}{% endfor %}
+            {% if new_assignments %}<span class="bell-dot">{{ new_assignments|length }}</span>{% endif %}
+          </button>
+          <div class="bell-dropdown" id="bellDropdown">
+            <div class="bell-head">
+              <i class="ri-notification-3-line"></i> Notifications
+              {% if new_assignments %}<span class="bell-count">{{ new_assignments|length }} new</span>{% endif %}
+            </div>
+            {% if new_assignments %}
+            {% for j in new_assignments %}
+            <div class="bell-item" onclick="openActivityModal({{ j|tojson }})">
+              <div class="bell-item-icon"><i class="ri-award-line"></i></div>
+              <div>
+                <div class="bell-item-title">Assigned: {{ j[1] }}</div>
+                <div class="bell-item-sub">Position: {{ j[7] or 'N/A' }} &middot; {{ j[2] }}</div>
+              </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="bell-empty"><i class="ri-inbox-line"></i> No new notifications</div>
+            {% endif %}
+          </div>
+        </div>
+        <button class="icon-btn" id="editProfileBtn" title="Edit profile"><i class="ri-user-settings-line"></i></button>
+      </div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <main class="page-content">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flash-messages">
+        {% for category, message in messages %}
+        <div class="flash {{ category }}">
+          {% if category == 'success' %}<i class="ri-checkbox-circle-line"></i>
+          {% elif category == 'warning' %}<i class="ri-error-warning-line"></i>
+          {% else %}<i class="ri-close-circle-line"></i>{% endif %}
+          {{ message }}
+          <button class="flash-close" onclick="this.parentElement.remove()"><i class="ri-close-line"></i></button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      <!-- HERO -->
+      <div class="hero-banner">
+        <div class="hero-illus">
+          <svg width="220" height="110" viewBox="0 0 220 110" fill="none">
+            <circle cx="110" cy="55" r="50" stroke="rgba(255,65,108,0.3)" stroke-width="1" stroke-dasharray="6 4" />
+            <circle cx="110" cy="55" r="35" stroke="rgba(106,17,203,0.25)" stroke-width="1" stroke-dasharray="4 4" />
+            <circle cx="110" cy="55" r="20" fill="rgba(255,65,108,0.08)" />
+            <path d="M98 55 C98 50 103 46 108 50 C113 46 118 50 118 55 C118 61 108 67 108 67 C108 67 98 61 98 55Z"
+              fill="rgba(255,65,108,0.6)" />
+          </svg>
+        </div>
+        <div class="hero-left">
+          <div class="hero-avatar" onclick="openPanel('tab-details')">
+            {% if profile_picture %}<img src="/static/uploads/avatars/{{ profile_picture }}" alt="Profile" />
+            {% else %}<i class="ri-user-smile-line"></i>{% endif %}
+          </div>
+          <div class="hero-text">
+            <h1>Welcome back, {{ first_name }}! 👋</h1>
+            <p>You're making a difference. Here's your volunteer overview for today.</p>
+          </div>
+        </div>
+        <div class="hero-right">
+          <button class="btn-primary" onclick="openPanel('tab-details')"><i class="ri-user-settings-line"></i> Edit
+            Profile</button>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div class="stats-grid">
+        <div class="stat-card" style="animation-delay:.05s">
+          <div class="stat-card-top">
+            <div class="stat-icon pink"><i class="ri-tools-line"></i></div><span class="stat-trend neu">Skills</span>
+          </div>
+          <div class="stat-value">{{ skills_count }}</div>
+          <div class="stat-label">Skills registered</div>
+          <div class="stat-bar-wrap">
+            <div class="stat-bar" style="width:{{ [skills_count*15,100]|min }}%"></div>
+          </div>
+        </div>
+        <div class="stat-card" style="animation-delay:.10s">
+          <div class="stat-card-top">
+            <div class="stat-icon cyan"><i class="ri-calendar-event-line"></i></div><span
+              class="stat-trend neu">Open</span>
+          </div>
+          <div class="stat-value">{{ activities|length }}</div>
+          <div class="stat-label">Activities available</div>
+          <div class="stat-bar-wrap">
+            <div class="stat-bar" style="width:{{ [activities|length*10,100]|min }}%"></div>
+          </div>
+        </div>
+        <div class="stat-card" style="animation-delay:.15s">
+          <div class="stat-card-top">
+            <div class="stat-icon green"><i class="ri-checkbox-circle-line"></i></div><span
+              class="stat-trend up">Joined</span>
+          </div>
+          <div class="stat-value">{{ joined|length }}</div>
+          <div class="stat-label">Activities joined</div>
+          <div class="stat-bar-wrap">
+            <div class="stat-bar" style="width:{{ [joined|length*20,100]|min }}%"></div>
+          </div>
+        </div>
+        <div class="stat-card" style="animation-delay:.20s">
+          <div class="stat-card-top">
+            <div class="stat-icon purple"><i class="ri-star-line"></i></div><span class="stat-trend neu">Rating</span>
+          </div>
+          {% set ratings = joined|selectattr('4')|map(attribute=4)|map('float')|list %}
+          <div class="stat-value">{% if ratings %}{{ '%.1f'|format(ratings|sum/ratings|length) }}{% else %}—{% endif %}
+          </div>
+          <div class="stat-label">Average rating</div>
+          <div class="stat-bar-wrap">
+            <div class="stat-bar"
+              style="width:{% if ratings %}{{ (ratings|sum/ratings|length/5*100)|round }}{% else %}0{% endif %}%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TWO-COL -->
+      <div class="two-col">
+        <div style="display:flex;flex-direction:column;gap:28px;">
+
+          <!-- SKILLS -->
+          <div id="skills-section">
+            <div class="section-header">
+              <div class="section-icon"><i class="ri-tools-line"></i></div>
+              <h2>My Skills</h2><span class="section-count">{{ skills_count }}</span>
+            </div>
+            <div class="skills-card">
+              <div class="skills-status {% if skills_count >= 2 %}unlocked{% else %}locked{% endif %}">
+                <i class="{% if skills_count >= 2 %}ri-shield-check-line{% else %}ri-lock-line{% endif %}"></i>
+                <span>{% if skills_count >= 2 %}You have {{ skills_count }} skill{{ 's' if skills_count != 1 }} —
+                  eligible to join matching activities.{% else %}Add at least {{ 2-skills_count }} more skill{{ 's' if
+                  (2-skills_count)!=1 }} to unlock activities.{% endif %}</span>
+              </div>
+              {% if volunteer_skills %}<div class="skill-tags">{% for skill in volunteer_skills %}<span
+                  class="skill-tag"><i class="ri-checkbox-circle-fill"></i> {{ skill }}</span>{% endfor %}</div>{% endif
+              %}
+              <form method="POST" action="/volunteer/skills/update">
+                <div class="skills-form">
+                  <input type="text" name="skills" id="skillsInput" class="skills-input"
+                    placeholder="e.g. First Aid, Photography, Teaching" value="{{ volunteer_skills|join(', ') }}"
+                    autocomplete="off" />
+                  <button type="submit" class="btn-save"><i class="ri-save-line"></i> Save</button>
+                </div>
+                <p class="skills-hint"><i class="ri-information-line"></i> Separate skills with commas. Need at least 2
+                  to join.</p>
+                <div class="skill-chips">
+                  <span class="chip-label">Quick add:</span>
+                  {% set suggestions = ['First Aid','Photography','Teaching','Communication','Event
+                  Management','Cooking','Logistics','IT Support','Graphic Design','Leadership','Music','Sports
+                  Coaching','Translation','Fundraising','Social Media'] %}
+                  {% for s in suggestions %}{% if s not in volunteer_skills %}<button type="button" class="skill-chip"
+                    onclick="addSkill('{{ s }}')">+ {{ s }}</button>{% endif %}{% endfor %}
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- AVAILABLE ACTIVITIES -->
+          <div id="available-section">
+            <div class="section-header">
+              <div class="section-icon"><i class="ri-calendar-event-line"></i></div>
+              <h2>Available Activities</h2><span class="section-count">{{ activities|length }}</span>
+            </div>
+            {% if activities %}
+            <div class="activities-grid">
+              {% for a in activities %}
+              <div class="activity-card {% if not a.eligible %}locked{% endif %}"
+                style="animation-delay:{{ loop.index0*0.06 }}s">
+                <div class="activity-img">{% set
+                  icons=['🌱','🏥','📷','🎓','🍲','🎪','💻','🎨','🎵','⚽','🌍','🤝','🏗️','📣','🎭'] %}<span
+                    style="font-size:36px;">{{ icons[loop.index0 % icons|length] }}</span></div>
+                <div class="activity-name">{{ a.name }}</div>
+                <div class="activity-meta"><span class="activity-date"><i class="ri-calendar-line"></i>{{ a.date
+                    }}</span></div>
+                {% if a.req_skills %}<div class="req-skills">{% for skill in a.req_skills %}{% if skill in
+                  volunteer_skills %}<span class="req-skill have"><i class="ri-check-line"></i> {{ skill }}</span>{%
+                  else %}<span class="req-skill missing"><i class="ri-close-line"></i> {{ skill }}</span>{% endif %}{%
+                  endfor %}</div>{% endif %}
+                {% if not a.eligible %}<div class="activity-warning"><i class="ri-error-warning-line"></i><span>{% if
+                    skills_count < 2 %}Add at least 2 skills to join.{% else %}Missing: <strong>{{ a.missing|join(', ')
+                      }}</strong>{% endif %}</span></div>{% endif %}
+                {% if a.eligible %}<a href="/volunteer/join/{{ a.id }}" class="btn-join"><i
+                    class="ri-add-circle-line"></i> Join Activity</a>
+                {% else %}<button class="btn-join-disabled" disabled><i class="ri-lock-line"></i> Skills
+                  Required</button>{% endif %}
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state"><i class="ri-calendar-2-line"></i><strong>No activities available right
+                now</strong><span>Check back soon — new opportunities are added regularly.</span></div>
+            {% endif %}
+          </div>
+
+          <!-- MY ACTIVITIES -->
+          <div id="joined-section">
+            <div class="section-header">
+              <div class="section-icon"><i class="ri-checkbox-circle-line"></i></div>
+              <h2>My Activities</h2><span class="section-count">{{ joined|length }}</span>
+            </div>
+            {% if joined %}
+            <div class="joined-list">
+              {% for j in joined %}
+              {#
+              Expected j tuple indices — extend your query to include these:
+              j[0] = activity_id
+              j[1] = activity name
+              j[2] = activity date string
+              j[3] = volunteer role
+              j[4] = attendance status ('Present' / 'Absent' / None)
+              j[5] = rating (float or None)
+              j[6] = assignment status ('Applied','Assigned','Awaiting Approval','Approved','Rejected')
+              j[7] = position name
+              j[8] = va_id (volunteer_activity id for accept/decline)
+              j[9] = work_completed (bool)
+              j[10] = cert_status ('issued' / 'denied' / None)
+              j[11] = total_dates (int — number of scheduled activity dates)
+              j[12] = present_days (int — how many days this volunteer was marked Present)
+              #}
+
+              {% set is_assigned = j[6] in ('Assigned', 'Awaiting Approval') %}
+              {% set is_approved = j[6] == 'Approved' %}
+              {% set is_present = j[4] in ('Present', True, 1) %}
+              {% set work_done = j[9] %}
+              {% set cert_issued = j[10] == 'Issued' %}
+              {% set cert_denied = j[10] == 'Denied' %}
+
+              <div class="joined-row" style="animation-delay:{{ loop.index0 * 0.05 }}s"
+                onclick="openActivityModal({{ j | tojson }})">
+
+                <!-- Index number -->
+                <div class="joined-num">{{ loop.index }}</div>
+
+                <!-- Activity name + notification dot -->
+                <span class="joined-name">
+                  {{ j[1] }}
+                  {% if is_assigned %}<span class="row-notif-dot"></span>{% endif %}
+                </span>
+
+                <!-- Date -->
+                <span class="joined-date"><i class="ri-calendar-line"></i>{{ j[2] }}</span>
+
+                <!-- ── STATUS BADGES ── -->
+                {% if is_assigned %}
+                <!-- Assigned / pending acceptance -->
+                <span class="badge badge-pending">
+                  <i class="ri-award-line"></i> Assigned{% if j[7] %} — {{ j[7] }}{% endif %}
+                </span>
+
+                {% else %}
+                <!-- Attendance badge -->
+                {% if j[12] is not none and j[11] %}
+                {% set att_pct = (j[12] / j[11] * 100) | round | int %}
+                <span class="badge"
+                  style="background:rgba({{ '77,217,122' if att_pct >= 75 else ('255,165,0' if att_pct >= 50 else '255,65,108') }},.1);
+                            border:1px solid rgba({{ '77,217,122' if att_pct >= 75 else ('255,165,0' if att_pct >= 50 else '255,65,108') }},.25);
+                            color:{{ 'var(--green)' if att_pct >= 75 else ('var(--yellow)' if att_pct >= 50 else 'var(--pink)') }};">
+                  <i class="ri-calendar-check-line"></i>
+                  {{ j[12] }}/{{ j[11] }} days attended
+                </span>
+                {% elif is_present %}
+                <span class="badge badge-present"><i class="ri-checkbox-circle-line"></i> Present</span>
+                {% else %}
+                <span class="badge badge-pending"><i class="ri-time-line"></i> {{ j[4] if j[4] else 'Pending' }}</span>
+                {% endif %}
+
+                <!-- Approval badge -->
+                {% if is_approved %}
+                <span class="badge"
+                  style="background:rgba(77,217,122,.1);border:1px solid rgba(77,217,122,.2);color:var(--green);">
+                  <i class="ri-shield-check-line"></i> Approved
+                </span>
+                {% endif %}
+
+                <!-- Work completion badge -->
+                {% if work_done %}
+                <span class="badge"
+                  style="background:rgba(0,198,255,.1);border:1px solid rgba(0,198,255,.22);color:var(--cyan);">
+                  <i class="ri-flag-fill"></i> Work Completed
+                </span>
+                {% endif %}
+
+                <!-- Rating -->
+                <span class="badge badge-rating">
+                  <i class="ri-star-line"></i>{% if j[5] %}{{ j[5] }}/5{% else %}Unrated{% endif %}
+                </span>
+
+                <!-- Certificate — ONLY if issued -->
+                {% if cert_issued %}
+                <a href="{{ url_for('volunteer.generate_certificate', activity_id=j[0]) }}" class="btn-cert"
+                  onclick="event.stopPropagation()">
+                  <i class="ri-medal-line"></i> Certificate
+                </a>
+                {% elif cert_denied %}
+                <span class="badge"
+                  style="background:rgba(255,65,108,.08);border:1px solid rgba(255,65,108,.2);color:var(--pink);font-size:11px;">
+                  <i class="ri-close-circle-line"></i> No Certificate
+                </span>
+                {% elif work_done %}
+                <span class="badge"
+                  style="background:rgba(255,165,0,.08);border:1px solid rgba(255,165,0,.2);color:var(--yellow);font-size:11px;">
+                  <i class="ri-time-line"></i> Certificate Pending
+                </span>
+                {% endif %}
+                {% endif %}
+
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+              <i class="ri-inbox-line"></i>
+              <strong>No activities joined yet</strong>
+              <span>Browse available activities above and start volunteering!</span>
+            </div>
+            {% endif %}
+
+          </div>
+
+        </div>
+
+        <!-- RIGHT WIDGETS -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="widget" style="animation-delay:.12s">
+            <div class="widget-header"><i class="ri-bar-chart-box-line"></i>
+              <h3>Your Progress</h3>
+            </div>
+            <div class="widget-body">
+              <div class="progress-item">
+                <div class="progress-label"><span>Skills Added</span><span>{{ skills_count }}/8</span></div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width:{{ [skills_count/8*100,100]|min|round }}%"></div>
+                </div>
+              </div>
+              <div class="progress-item">
+                <div class="progress-label"><span>Activities Joined</span><span>{{ joined|length }}/5</span></div>
+                <div class="progress-track">
+                  <div class="progress-fill cyan" style="width:{{ [joined|length/5*100,100]|min|round }}%"></div>
+                </div>
+              </div>
+              <div class="progress-item">{% set pc = 100 if profile_picture and skills_count >= 2 else (60 if
+                skills_count >= 2 else (40 if profile_picture else 20)) %}<div class="progress-label"><span>Profile
+                    Complete</span><span>{{ pc }}%</span></div>
+                <div class="progress-track">
+                  <div class="progress-fill green" style="width:{{ pc }}%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="widget illus-widget" style="animation-delay:.16s">
+            <div class="widget-header"><i class="ri-heart-pulse-line"></i>
+              <h3>Community Impact</h3>
+            </div>
+            <div class="widget-body"
+              style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 18px 18px;">
+              <svg viewBox="0 0 280 160" fill="none" style="width:100%;max-width:240px;">
+                <ellipse cx="140" cy="152" rx="110" ry="8" fill="rgba(106,17,203,0.15)" />
+                <rect x="18" y="100" width="8" height="50" fill="rgba(77,217,122,0.3)" />
+                <ellipse cx="22" cy="90" rx="18" ry="22" fill="rgba(77,217,122,0.4)" />
+                <rect x="248" y="108" width="7" height="42" fill="rgba(77,217,122,0.25)" />
+                <ellipse cx="251" cy="99" rx="15" ry="18" fill="rgba(77,217,122,0.35)" />
+                <circle cx="95" cy="68" r="14" fill="rgba(255,65,108,0.55)" stroke="rgba(255,65,108,0.8)"
+                  stroke-width="1.5" />
+                <path d="M80 95 Q95 80 110 95 L114 148 H76 Z" fill="rgba(255,65,108,0.35)"
+                  stroke="rgba(255,65,108,0.55)" stroke-width="1" />
+                <path d="M80 102 Q70 110 64 122" stroke="rgba(255,65,108,0.65)" stroke-width="3"
+                  stroke-linecap="round" />
+                <path d="M110 102 Q118 108 128 116" stroke="rgba(255,65,108,0.65)" stroke-width="3"
+                  stroke-linecap="round" />
+                <circle cx="178" cy="72" r="13" fill="rgba(0,198,255,0.45)" stroke="rgba(0,198,255,0.7)"
+                  stroke-width="1.5" />
+                <path d="M164 98 Q178 84 192 98 L195 148 H161 Z" fill="rgba(0,198,255,0.25)"
+                  stroke="rgba(0,198,255,0.45)" stroke-width="1" />
+                <path d="M128 116 Q140 108 154 112" stroke="rgba(77,217,122,0.6)" stroke-width="2.5"
+                  stroke-linecap="round" stroke-dasharray="5 3" />
+                <rect x="132" y="108" width="16" height="14" rx="3" fill="rgba(255,200,50,0.55)"
+                  stroke="rgba(255,200,50,0.8)" stroke-width="1.2" />
+                <line x1="140" y1="108" x2="140" y2="122" stroke="rgba(255,65,108,0.7)" stroke-width="1.5" />
+                <line x1="132" y1="115" x2="148" y2="115" stroke="rgba(255,65,108,0.7)" stroke-width="1.5" />
+                <path
+                  d="M140 48 C140 44 144 42 146 45 C148 42 152 44 152 48 C152 53 146 57 146 57 C146 57 140 53 140 48Z"
+                  fill="rgba(255,65,108,0.6)" />
+              </svg>
+              <p style="font-size:13px;font-weight:600;color:var(--text2);text-align:center;line-height:1.5;">Every
+                skill you share creates real change in someone's life.</p>
+            </div>
+          </div>
+          <div class="widget" style="animation-delay:.20s">
+            <div class="widget-header"><i class="ri-lightbulb-line"></i>
+              <h3>Quick Tips</h3>
+            </div>
+            <div class="widget-body">
+              <div class="tip-item">
+                <div class="tip-dot"></div>
+                <p class="tip-text">Add at least <strong>2 skills</strong> to unlock activity sign-ups.</p>
+              </div>
+              <div class="tip-item">
+                <div class="tip-dot"></div>
+                <p class="tip-text">Upload a profile photo to help coordinators recognize you.</p>
+              </div>
+              <div class="tip-item">
+                <div class="tip-dot"></div>
+                <p class="tip-text">Check back regularly — new activities are posted each week.</p>
+              </div>
+              <div class="tip-item">
+                <div class="tip-dot"></div>
+                <p class="tip-text">Your attendance and ratings build your volunteer reputation.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <div class="footer-brand">Volunteer<span>Hub</span></div>
+        <div class="footer-links"><a href="#">About</a><a href="#">Help</a><a href="#">Privacy</a><a
+            href="#">Contact</a></div>
+        <div class="footer-copy">© 2025 VolunteerHub. All rights reserved.</div>
+      </div>
+    </footer>
+
+  </div><!-- /main-wrapper -->
+
+  <!-- OVERLAY -->
+  <div class="overlay" id="sharedOverlay" onclick="closeAll()"></div>
+
+  <!-- ═══════════ PROFILE PANEL ═══════════ -->
+  <aside class="profile-panel" id="profilePanel">
+    <div class="panel-head">
+      <div class="section-icon" style="width:32px;height:32px;border-radius:9px;"><i class="ri-user-settings-line"
+          style="font-size:15px;"></i></div>
+      <h2>Edit Profile</h2>
+      <button class="btn-close" onclick="closePanel()"><i class="ri-close-line"></i></button>
+    </div>
+
+    <!-- ── 4 tabs ── -->
+    <div class="panel-tabs">
+      <button class="panel-tab active" id="tabBtn-details" onclick="switchTab('tab-details',this)"><i
+          class="ri-user-line"></i> Details</button>
+      <button class="panel-tab" id="tabBtn-photo" onclick="switchTab('tab-photo',this)"><i class="ri-image-line"></i>
+        Photo</button>
+      <button class="panel-tab" id="tabBtn-skills" onclick="switchTab('tab-skills',this)"><i class="ri-tools-line"></i>
+        Skills</button>
+      <button class="panel-tab" id="tabBtn-password" onclick="switchTab('tab-password',this)"><i
+          class="ri-lock-line"></i> Password</button>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ══ TAB: DETAILS (NEW) ══ -->
+      <div class="tab-content active" id="tab-details">
+        <div class="panel-section-title"><i class="ri-user-settings-line"></i> Personal Details</div>
+        <form method="POST" action="/volunteer/profile/details">
+
+          <!-- First / Last name row -->
+          <div class="name-grid">
+            <div class="form-group">
+              <label class="form-label">First Name <span style="color:var(--pink)">*</span></label>
+              <input type="text" name="first_name" class="form-input" value="{{ first_name }}" required
+                placeholder="First name" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Last Name</label>
+              <input type="text" name="last_name" class="form-input" value="{{ last_name }}" placeholder="Last name" />
+            </div>
+          </div>
+
+          <!-- Email -->
+          <div class="form-group">
+            <label class="form-label">Email Address <span style="color:var(--pink)">*</span></label>
+            <div class="input-icon-wrap">
+              <i class="ri-mail-line"></i>
+              <input type="email" name="email" class="form-input" value="{{ email }}" required
+                placeholder="you@example.com" />
+            </div>
+          </div>
+
+          <!-- Phone -->
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <div class="input-icon-wrap">
+              <i class="ri-phone-line"></i>
+              <input type="tel" name="phone" class="form-input" value="{{ phone }}" placeholder="+91 00000 00000" />
+            </div>
+          </div>
+
+          <!-- Gender -->
+          <div class="form-group">
+            <label class="form-label">Gender</label>
+            <select name="gender" class="form-input" style="cursor:pointer;appearance:auto;">
+              <option value="">— Prefer not to say —</option>
+              <option value="Male" {% if gender=='Male' %}selected{% endif %}>Male</option>
+              <option value="Female" {% if gender=='Female' %}selected{% endif %}>Female</option>
+              <option value="Other" {% if gender=='Other' %}selected{% endif %}>Other</option>
+            </select>
+          </div>
+
+          <!-- Info note -->
+          <div class="details-note">
+            <i class="ri-information-line"></i>
+            Changing your email will require you to use the new address at your next login.
+          </div>
+
+          <button type="submit" class="btn-panel-submit">
+            <i class="ri-save-line"></i> Save Details
+          </button>
+        </form>
+      </div>
+
+      <!-- ══ TAB: PHOTO ══ -->
+      <div class="tab-content" id="tab-photo">
+        <div class="panel-section-title"><i class="ri-image-add-line"></i> Profile Picture</div>
+        <form method="POST" action="/volunteer/profile/picture" enctype="multipart/form-data">
+          <div class="avatar-upload-area">
+            <div class="avatar-preview-wrap">
+              <div class="avatar-preview" id="avatarPreview">
+                {% if profile_picture %}<img src="/static/uploads/avatars/{{ profile_picture }}" alt="Profile" />
+                {% else %}<i class="ri-user-3-line"></i>{% endif %}
+              </div>
+              <label for="fileInput" class="avatar-edit-badge"><i class="ri-pencil-line"></i></label>
+            </div>
+            <div class="avatar-info">
+              <p id="fileLabel">{% if profile_picture %}Photo uploaded{% else %}No photo yet{% endif %}</p>
+              <span>JPG, PNG, GIF or WebP · Max 2 MB</span>
+            </div>
+            <label for="fileInput" class="btn-choose"><i class="ri-folder-open-line"></i> Choose Image</label>
+            <input type="file" id="fileInput" name="profile_picture" accept=".jpg,.jpeg,.png,.gif,.webp"
+              onchange="previewImage(event)" />
+          </div>
+          <button type="submit" class="btn-upload" id="uploadBtn"><i class="ri-upload-cloud-line"></i> Upload
+            Photo</button>
+        </form>
+      </div>
+
+      <!-- ══ TAB: SKILLS ══ -->
+      <div class="tab-content" id="tab-skills">
+        <div class="panel-section-title"><i class="ri-tools-line"></i> Manage Skills</div>
+        <div class="skills-status {% if skills_count >= 2 %}unlocked{% else %}locked{% endif %}"
+          style="margin-bottom:14px">
+          <i class="{% if skills_count >= 2 %}ri-shield-check-line{% else %}ri-lock-line{% endif %}"></i>
+          <span>{% if skills_count >= 2 %}{{ skills_count }} skills — eligible to join{% else %}Need {{ 2-skills_count
+            }} more skill{{ 's' if (2-skills_count)!=1 }}{% endif %}</span>
+        </div>
+        {% if volunteer_skills %}<div class="skill-tags" style="margin-bottom:14px">{% for skill in volunteer_skills
+          %}<span class="skill-tag"><i class="ri-checkbox-circle-fill"></i> {{ skill }}</span>{% endfor %}</div>{% endif
+        %}
+        <form method="POST" action="/volunteer/skills/update">
+          <div class="form-group">
+            <label class="form-label">Skills (comma-separated)</label>
+            <textarea name="skills" id="panelSkillsInput" class="form-input" rows="3" style="resize:vertical"
+              placeholder="First Aid, Photography...">{{ volunteer_skills|join(', ') }}</textarea>
+            <span class="form-hint">Enter all skills separated by commas.</span>
+          </div>
+          <div class="skill-chips" style="margin-bottom:14px">
+            <span class="chip-label">Quick add:</span>
+            {% set suggestions = ['First Aid','Photography','Teaching','Communication','Event
+            Management','Cooking','Logistics','IT Support','Graphic Design','Leadership','Music','Sports
+            Coaching','Translation','Fundraising','Social Media'] %}
+            {% for s in suggestions %}{% if s not in volunteer_skills %}<button type="button" class="skill-chip"
+              onclick="addSkillPanel('{{ s }}')">+ {{ s }}</button>{% endif %}{% endfor %}
+          </div>
+          <button type="submit" class="btn-panel-submit"><i class="ri-save-line"></i> Save Skills</button>
+        </form>
+      </div>
+
+      <!-- ══ TAB: PASSWORD ══ -->
+      <div class="tab-content" id="tab-password">
+        <div class="panel-section-title"><i class="ri-lock-password-line"></i> Change Password</div>
+        <form method="POST" action="/volunteer/profile/password">
+          <div class="form-group">
+            <label class="form-label">Current Password</label>
+            <div class="pw-wrap"><input type="password" name="current_password" id="currentPw" class="form-input"
+                placeholder="Enter current password" /><button type="button" class="pw-toggle"
+                onclick="togglePw('currentPw',this)"><i class="ri-eye-line"></i></button></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">New Password</label>
+            <div class="pw-wrap"><input type="password" name="new_password" id="newPw" class="form-input"
+                placeholder="Min 8 characters" oninput="checkStrength(this.value)" /><button type="button"
+                class="pw-toggle" onclick="togglePw('newPw',this)"><i class="ri-eye-line"></i></button></div>
+            <div class="pw-strength">
+              <div class="pw-bar" id="b1"></div>
+              <div class="pw-bar" id="b2"></div>
+              <div class="pw-bar" id="b3"></div>
+              <div class="pw-bar" id="b4"></div>
+            </div>
+            <span class="form-hint" id="pwLabel"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm New Password</label>
+            <div class="pw-wrap"><input type="password" name="confirm_password" id="confirmPw" class="form-input"
+                placeholder="Re-enter new password" oninput="checkMatch()" /><button type="button" class="pw-toggle"
+                onclick="togglePw('confirmPw',this)"><i class="ri-eye-line"></i></button></div>
+            <span class="form-hint" id="matchLabel"></span>
+          </div>
+          <button type="submit" class="btn-panel-submit"><i class="ri-shield-keyhole-line"></i> Update Password</button>
+        </form>
+      </div>
+
+    </div><!-- /panel-body -->
+  </aside>
+
+  <!-- ═══════════ ACTIVITY MODAL ═══════════ -->
+  <div class="activity-modal" id="activityModal">
+    <div class="activity-modal-head">
+      <div class="section-icon" style="width:32px;height:32px;border-radius:9px;flex-shrink:0;"><i
+          class="ri-calendar-event-line" style="font-size:15px;"></i></div>
+      <h2 id="modal-title">Activity Details</h2>
+      <button class="btn-close" onclick="closeActivityModal()"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="activity-modal-body">
+      <div class="modal-status-banner applied" id="modal-status-banner"><i class="ri-time-line"></i>
+        <div>Loading…</div>
+      </div>
+      <div class="modal-detail-grid">
+        <div class="modal-detail-item"><span class="modal-detail-label"><i class="ri-calendar-line"></i>
+            Date</span><span class="modal-detail-val" id="modal-date">—</span></div>
+        <div class="modal-detail-item"><span class="modal-detail-label"><i class="ri-award-line"></i>
+            Position</span><span class="modal-detail-val" id="modal-position">—</span></div>
+        <div class="modal-detail-item"><span class="modal-detail-label"><i class="ri-shield-check-line"></i>
+            Status</span><span class="modal-detail-val" id="modal-status">—</span></div>
+        <div class="modal-detail-item"><span class="modal-detail-label"><i class="ri-walk-line"></i>
+            Attendance</span><span class="modal-detail-val" id="modal-attendance">—</span></div>
+        <div class="modal-detail-item"><span class="modal-detail-label"><i class="ri-star-line"></i> Rating</span><span
+            class="modal-detail-val" id="modal-rating">—</span></div>
+        <div class="modal-detail-item"><span class="modal-detail-label"><i class="ri-user-line"></i> Role</span><span
+            class="modal-detail-val" id="modal-role">—</span></div>
+      </div>
+      <div id="modal-assignment-actions" style="display:none;margin-top:4px;">
+        <div
+          style="background:rgba(255,200,50,.06);border:1px solid rgba(255,200,50,.22);border-radius:14px;padding:18px 20px;">
+          <p style="font-size:13px;color:var(--yellow);font-weight:600;margin-bottom:14px;"><i
+              class="ri-information-line"></i> You've been assigned to a position. Please accept or decline.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <form id="modal-accept-form" method="POST" action=""><button type="submit" class="btn-join"
+                style="background:linear-gradient(135deg,var(--green),#00c6a0);"><i class="ri-checkbox-circle-line"></i>
+                Accept Assignment</button></form>
+            <form id="modal-decline-form" method="POST" action=""><button type="submit" class="btn-join"
+                style="background:rgba(255,65,108,.15);border:1px solid rgba(255,65,108,.3);color:var(--pink);box-shadow:none;"
+                onclick="return confirm('Decline this assignment?')"><i class="ri-close-circle-line"></i>
+                Decline</button></form>
+          </div>
+        </div>
+      </div>
+      <div id="modal-cert-section" style="display:none;">
+        <div class="modal-cert-box">
+          <i class="ri-award-fill cert-icon"></i>
+          <div class="cert-text"><strong>Certificate Ready 🎉</strong><span>You attended this activity. Download your
+              certificate.</span></div>
+          <a id="modal-cert-btn" href="#" class="btn-download" onclick="event.stopPropagation()"><i
+              class="ri-download-line"></i> Download</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ JAVASCRIPT ═══════════ -->
+  <script>
+    (function () { if (localStorage.getItem('vh-theme') === 'light') document.documentElement.classList.add('light'); })();
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+      /* THEME */
+      var themeIcon = document.getElementById('themeIcon');
+      themeIcon.className = document.documentElement.classList.contains('light') ? 'ri-moon-line' : 'ri-sun-line';
+      document.getElementById('themeToggle').addEventListener('click', function () {
+        var l = document.documentElement.classList.toggle('light');
+        themeIcon.className = l ? 'ri-moon-line' : 'ri-sun-line';
+        localStorage.setItem('vh-theme', l ? 'light' : 'dark');
+      });
+
+      /* MENU */
+      var sidebar = document.getElementById('sidebar');
+      document.getElementById('menuToggle').addEventListener('click', function (e) { e.stopPropagation(); sidebar.classList.toggle('open'); });
+      document.addEventListener('click', function (e) { if (sidebar.classList.contains('open') && !sidebar.contains(e.target) && e.target.id !== 'menuToggle' && !e.target.closest('#menuToggle')) sidebar.classList.remove('open'); });
+
+      /* BADGES */
+      document.getElementById('sb-avail').textContent = document.querySelectorAll('.activity-card').length;
+      document.getElementById('sb-joined').textContent = document.querySelectorAll('.joined-row').length;
+
+      /* SCROLL REVEAL */
+      var io = new IntersectionObserver(function (entries) { entries.forEach(function (e) { if (e.isIntersecting) { e.target.style.opacity = '1'; e.target.style.transform = 'none'; io.unobserve(e.target); } }); }, { threshold: .07 });
+      document.querySelectorAll('.activity-card,.joined-row,.stat-card,.widget').forEach(function (el) { el.style.opacity = '0'; el.style.transform = 'translateY(16px)'; el.style.transition = 'opacity .5s ease,transform .5s ease'; io.observe(el); });
+
+      /* EDIT PROFILE BTN → opens Details first */
+      document.getElementById('editProfileBtn').addEventListener('click', function () { openPanel('tab-details'); });
+
+      /* BELL */
+      var bellBtn = document.getElementById('bellBtn'), bellDrop = document.getElementById('bellDropdown');
+      bellBtn.addEventListener('click', function (e) { e.stopPropagation(); bellDrop.classList.toggle('open'); });
+      document.addEventListener('click', function (e) { if (!bellBtn.contains(e.target) && !bellDrop.contains(e.target)) bellDrop.classList.remove('open'); });
+
+      /* ESCAPE */
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (_modalOpen) { closeActivityModal(); return; }
+        if (_panelOpen) { closePanel(); return; }
+        bellDrop.classList.remove('open');
+      });
+
+      /* AUTO-OPEN PANEL FROM FLASH */
+      {% with messages = get_flashed_messages(with_categories = true) %}
+      {% for category, message in messages %}
+      {% if 'password' in message.lower() %} openPanel('tab-password');
+      {% elif 'picture' in message.lower() or 'photo' in message.lower() %} openPanel('tab-photo');
+      {% elif 'details' in message.lower() or 'email' in message.lower() or 'name' in message.lower() %} openPanel('tab-details');
+      {% elif 'skill' in message.lower() %} openPanel('tab-skills');
+      {% endif %}
+      {% endfor %}
+      {% endwith %}
+
+    });
+
+    /* HELPERS */
+    function scrollToSection(id) { var el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); document.getElementById('sidebar').classList.remove('open'); }
+
+    function addSkill(name) { var inp = document.getElementById('skillsInput'); var list = inp.value.trim() ? inp.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : []; if (list.map(function (s) { return s.toLowerCase(); }).indexOf(name.toLowerCase()) === -1) list.push(name); inp.value = list.join(', '); inp.style.borderColor = 'rgba(255,65,108,.6)'; setTimeout(function () { inp.style.borderColor = ''; }, 800); }
+    function addSkillPanel(name) { var inp = document.getElementById('panelSkillsInput'); var list = inp.value.trim() ? inp.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : []; if (list.map(function (s) { return s.toLowerCase(); }).indexOf(name.toLowerCase()) === -1) list.push(name); inp.value = list.join(', '); }
+
+    var _panelOpen = false, _modalOpen = false;
+    function showOverlay() { document.getElementById('sharedOverlay').classList.add('open'); document.body.style.overflow = 'hidden'; }
+    function hideOverlay() { document.getElementById('sharedOverlay').classList.remove('open'); document.body.style.overflow = ''; }
+    function closeAll() { closePanel(); closeActivityModal(); }
+
+    function openPanel(tabId) {
+      _panelOpen = true;
+      document.getElementById('profilePanel').classList.add('open');
+      showOverlay();
+      if (tabId) {
+        document.querySelectorAll('.tab-content').forEach(function (t) { t.classList.remove('active'); });
+        document.querySelectorAll('.panel-tab').forEach(function (b) { b.classList.remove('active'); });
+        var tc = document.getElementById(tabId);
+        var tb = document.getElementById('tabBtn-' + tabId.replace('tab-', ''));
+        if (tc) tc.classList.add('active');
+        if (tb) tb.classList.add('active');
+      }
+    }
+    function closePanel() { _panelOpen = false; document.getElementById('profilePanel').classList.remove('open'); if (!_modalOpen) hideOverlay(); }
+    function switchTab(tabId, btn) { document.querySelectorAll('.tab-content').forEach(function (t) { t.classList.remove('active'); }); document.querySelectorAll('.panel-tab').forEach(function (b) { b.classList.remove('active'); }); document.getElementById(tabId).classList.add('active'); btn.classList.add('active'); }
+
+    function previewImage(e) { var file = e.target.files[0]; if (!file) return; document.getElementById('fileLabel').textContent = file.name; var reader = new FileReader(); reader.onload = function (ev) { document.getElementById('avatarPreview').innerHTML = '<img src="' + ev.target.result + '" alt="Preview"/>'; }; reader.readAsDataURL(file); document.getElementById('uploadBtn').style.display = 'flex'; }
+
+    function togglePw(id, btn) { var inp = document.getElementById(id), h = inp.type === 'password'; inp.type = h ? 'text' : 'password'; btn.innerHTML = h ? '<i class="ri-eye-off-line"></i>' : '<i class="ri-eye-line"></i>'; }
+    function checkStrength(pw) { var bars = [1, 2, 3, 4].map(function (i) { return document.getElementById('b' + i); }); var label = document.getElementById('pwLabel'); bars.forEach(function (b) { b.className = 'pw-bar'; }); if (!pw) { label.textContent = ''; return; } var s = 0; if (pw.length >= 8) s++; if (/[A-Z]/.test(pw)) s++; if (/[0-9]/.test(pw)) s++; if (/[^A-Za-z0-9]/.test(pw)) s++; var lv = ['weak', 'weak', 'medium', 'strong'], lb = ['Too short', 'Weak', 'Medium', 'Strong']; for (var i = 0; i < s; i++) bars[i].classList.add(lv[s - 1]); label.textContent = lb[s - 1] || ''; label.style.color = s >= 3 ? 'var(--green)' : s === 2 ? 'var(--yellow)' : 'var(--pink)'; }
+    function checkMatch() { var nw = document.getElementById('newPw').value, cf = document.getElementById('confirmPw').value; var lbl = document.getElementById('matchLabel'); if (!cf) { lbl.textContent = ''; return; } lbl.textContent = nw === cf ? '✓ Passwords match' : '✗ Passwords do not match'; lbl.style.color = nw === cf ? 'var(--green)' : 'var(--pink)'; }
+
+    function openActivityModal(j) {
+      document.getElementById('bellDropdown').classList.remove('open');
+      _modalOpen = true;
+
+      var activityId = j[0];
+      var vaId = j[8];
+      var status = j[6] || '';
+      var attendance = j[4];
+      var workDone = j[9];
+      var certStatus = j[10];
+      var totalDays = j[11];
+      var presentDays = j[12];
+      var isPresent = (attendance === 'Present' || attendance === true || attendance === 1);
+
+      document.getElementById('modal-title').textContent = j[1] || 'Activity Details';
+      document.getElementById('modal-date').textContent = j[2] || '—';
+      document.getElementById('modal-position').textContent = j[7] || 'Not yet assigned';
+      document.getElementById('modal-status').textContent = status || '—';
+      document.getElementById('modal-role').textContent = j[3] || '—';
+      document.getElementById('modal-attendance').textContent =
+        (totalDays > 0) ? (presentDays + ' / ' + totalDays + ' days') : (isPresent ? '✓ Present' : (attendance || 'Pending'));
+      document.getElementById('modal-rating').textContent = j[5] ? j[5] + ' / 5 ⭐' : 'Not yet rated';
+
+      /* Status banner */
+      var banner = document.getElementById('modal-status-banner');
+      if (status === 'Assigned' || status === 'Awaiting Approval') {
+        banner.className = 'modal-status-banner assigned';
+        banner.innerHTML = '<i class="ri-award-line"></i><div><strong>You\'ve been assigned a position!</strong><br><span style="font-size:12px;opacity:.8;">Accept or decline below.</span></div>';
+      } else if (workDone) {
+        banner.className = 'modal-status-banner approved';
+        banner.style.cssText = '';
+        banner.innerHTML = '<i class="ri-flag-fill"></i><div><strong>Work Completed ✓</strong><br><span style="font-size:12px;opacity:.8;">This activity has been finished by the organizer.</span></div>';
+      } else if (status === 'Approved') {
+        banner.className = 'modal-status-banner approved';
+        banner.style.cssText = '';
+        banner.innerHTML = '<i class="ri-shield-check-line"></i><div><strong>Participation Approved ✓</strong><br><span style="font-size:12px;opacity:.8;">Your involvement is confirmed.</span></div>';
+      } else if (status === 'Rejected') {
+        banner.className = 'modal-status-banner';
+        banner.style.cssText = 'background:rgba(255,65,108,.07);border:1px solid rgba(255,65,108,.22);color:var(--pink);';
+        banner.innerHTML = '<i class="ri-close-circle-line"></i><div><strong>Application Rejected</strong><br><span style="font-size:12px;opacity:.8;">Contact the organizer for more info.</span></div>';
+      } else {
+        banner.className = 'modal-status-banner applied';
+        banner.style.cssText = '';
+        banner.innerHTML = '<i class="ri-time-line"></i><div><strong>Application Submitted</strong><br><span style="font-size:12px;opacity:.8;">Awaiting assignment from the organizer.</span></div>';
+      }
+
+      /* Accept / decline actions */
+      var actions = document.getElementById('modal-assignment-actions');
+      if (status === 'Assigned' || status === 'Awaiting Approval') {
+        document.getElementById('modal-accept-form').action = '/volunteer/assignment/' + vaId + '/accept';
+        document.getElementById('modal-decline-form').action = '/volunteer/assignment/' + vaId + '/decline';
+        actions.style.display = 'block';
+      } else {
+        actions.style.display = 'none';
+      }
+
+      /* Certificate section — only show if issued */
+      var certSection = document.getElementById('modal-cert-section');
+      if (certStatus === 'Issued') {
+        certSection.style.display = 'block';
+        document.getElementById('modal-cert-btn').href = '/volunteer/certificate/' + activityId;
+      } else if (certStatus === 'Denied') {
+        certSection.style.display = 'block';
+        certSection.innerHTML = '<div class="modal-cert-box" style="background:rgba(255,65,108,.07);border-color:rgba(255,65,108,.2);">' +
+          '<i class="ri-close-circle-line cert-icon" style="color:var(--pink);font-size:28px;"></i>' +
+          '<div class="cert-text"><strong>No Certificate</strong>' +
+          '<span>The organizer has not issued a certificate for this activity.</span></div></div>';
+      } else if (workDone) {
+        certSection.style.display = 'block';
+        certSection.innerHTML = '<div class="modal-cert-box" style="background:rgba(255,165,0,.06);border-color:rgba(255,165,0,.2);">' +
+          '<i class="ri-time-line cert-icon" style="color:var(--yellow);font-size:28px;"></i>' +
+          '<div class="cert-text"><strong>Certificate Decision Pending</strong>' +
+          '<span>The organizer is reviewing attendance. Check back soon.</span></div></div>';
+      } else {
+        certSection.style.display = 'none';
+      }
+
+      document.getElementById('activityModal').classList.add('open');
+      showOverlay();
+    }
+
+    function closeActivityModal() { _modalOpen = false; document.getElementById('activityModal').classList.remove('open'); if (!_panelOpen) hideOverlay(); }
+  </script>
+
+</body>
+
+</html>

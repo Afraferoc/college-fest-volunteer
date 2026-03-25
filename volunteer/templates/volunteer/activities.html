@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% block title %}Browse Activities{% endblock %}
+
+{% block content %}
+<div class="layout">
+  {% include 'volunteer/sidebar.html' %}
+
+  <div class="main-content">
+    <div class="page-header flex-between flex-wrap" style="gap:16px;">
+      <div>
+        <div class="page-title">Browse Activities</div>
+        <div class="page-subtitle">Find the perfect volunteering opportunity</div>
+      </div>
+      <!-- Search -->
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="form-control" id="activitySearch" placeholder="Search activities...">
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:24px;">
+      <button class="btn btn-primary btn-sm filter-btn active" data-filter="all">All</button>
+      <button class="btn btn-outline btn-sm filter-btn" data-filter="open">Open</button>
+      <button class="btn btn-outline btn-sm filter-btn" data-filter="upcoming">Upcoming</button>
+    </div>
+
+    <!-- Activity Cards -->
+    {% if activities %}
+      <div class="activity-grid" id="activitiesGrid">
+        {% for act in activities %}
+        <div class="activity-card" data-status="{{ act.status | default('open') }}" data-name="{{ act.title | lower }}">
+          <div class="activity-card-header">
+            <span class="badge {{ 'badge-green' if act.status == 'open' else 'badge-yellow' }}" style="position:absolute;top:16px;right:16px;">
+              {{ act.status | default('Open') | capitalize }}
+            </span>
+            <div class="activity-title">{{ act.title }}</div>
+            <div class="activity-org">🏢 {{ act.organization.name }}</div>
+          </div>
+          <div class="activity-card-body">
+            <p style="font-size:0.875rem; color:var(--text-secondary); line-height:1.6; margin-bottom:12px;">
+              {{ act.description | truncate(120) }}
+            </p>
+            <div class="activity-meta">
+              <span>📅 {{ act.date.strftime('%b %d, %Y') if act.date else 'TBD' }}</span>
+              <span>⏰ {{ act.time | default('TBD') }}</span>
+              <span>📍 {{ act.location | default('Online') }}</span>
+            </div>
+
+            <!-- Roles Available -->
+            <div style="margin:12px 0;">
+              <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:6px;">Roles Available</div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                {% for role in act.roles | default([]) %}
+                  <span class="badge badge-purple">{{ role.name }} ({{ role.available }}/{{ role.total }})</span>
+                {% else %}
+                  <span class="badge badge-cyan">General Volunteer</span>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="progress">
+              <div class="progress-bar" style="width:{{ act.filled_percent | default(40) }}%;"></div>
+            </div>
+            <div class="text-muted mt-sm" style="font-size:0.78rem;">{{ act.filled_percent | default(40) }}% slots filled</div>
+
+            <div class="activity-actions">
+              {% if act.id in applied_ids | default([]) %}
+                <button class="btn btn-outline btn-sm w-full" disabled style="justify-content:center; cursor:not-allowed; opacity:0.6;">
+                  ✓ Applied
+                </button>
+              {% else %}
+                <button class="btn btn-primary btn-sm w-full" style="justify-content:center;"
+                  data-modal-open="applyModal{{ act.id }}">
+                  Apply Now →
+                </button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Apply Modal -->
+        <div class="modal-overlay" id="applyModal{{ act.id }}">
+          <div class="modal">
+            <button class="modal-close" data-modal-close>✕</button>
+            <div class="modal-title">Apply for {{ act.title }}</div>
+            <div class="modal-body">Choose a role and submit your application to {{ act.organization.name }}.</div>
+            <form action="{{ url_for('volunteer.apply', activity_id=act.id) }}" method="POST">
+              <div class="form-group">
+                <label>Select Role</label>
+                <select name="role" class="form-control" required>
+                  {% for role in act.roles | default([]) %}
+                    <option value="{{ role.name }}">{{ role.name }} ({{ role.available }} slots left)</option>
+                  {% else %}
+                    <option value="General Volunteer">General Volunteer</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Why do you want to volunteer? (optional)</label>
+                <textarea name="motivation" class="form-control" placeholder="Brief note to the organizer..."></textarea>
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary">Submit Application</button>
+              </div>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card">
+        <div class="empty-state">
+          <div class="empty-state-icon">📭</div>
+          <div class="empty-state-text">No activities available right now</div>
+          <div class="empty-state-sub">Check back soon — organizations are adding new activities</div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+// Filter buttons
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => { b.classList.remove('active', 'btn-primary'); b.classList.add('btn-outline'); });
+    btn.classList.add('active', 'btn-primary'); btn.classList.remove('btn-outline');
+    const filter = btn.dataset.filter;
+    document.querySelectorAll('.activity-card').forEach(card => {
+      card.style.display = (filter === 'all' || card.dataset.status === filter) ? '' : 'none';
+    });
+  });
+});
+// Search
+document.getElementById('activitySearch')?.addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('.activity-card').forEach(card => {
+    card.style.display = card.dataset.name.includes(q) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}
+{% endblock %}

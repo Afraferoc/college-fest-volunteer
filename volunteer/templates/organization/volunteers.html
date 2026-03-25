@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Volunteers – {{ activity[0] if activity else 'Activity' }} | VolunteerHub</title>
+
+  <!-- RemixIcon -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" />
+
+  <!-- Shared stylesheets -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/volunteerhub.css') }}" />
+
+  <style>
+    /* ── Registration banner ── */
+    .reg-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      border-radius: 14px;
+      margin-bottom: 24px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+    .reg-banner i { font-size: 1.2rem; flex-shrink: 0; }
+    .reg-banner.open   { background: rgba(var(--vh-green-rgb,34,197,94),.08); border-color: rgba(var(--vh-green-rgb,34,197,94),.22); color: var(--vh-green); }
+    .reg-banner.upcoming{ background: rgba(var(--vh-cyan-rgb,6,182,212),.08); border-color: rgba(var(--vh-cyan-rgb,6,182,212),.22); color: var(--vh-cyan); }
+    .reg-banner.closed { background: rgba(var(--vh-pink-rgb,236,72,153),.08); border-color: rgba(var(--vh-pink-rgb,236,72,153),.22); color: var(--vh-pink); }
+
+    /* ── Stats 6-col grid ── */
+    .stats-row.cols-6 { grid-template-columns: repeat(6,1fr); }
+    @media(max-width:1100px){ .stats-row.cols-6 { grid-template-columns: repeat(3,1fr); } }
+    @media(max-width:640px) { .stats-row.cols-6 { grid-template-columns: repeat(2,1fr); } }
+
+    /* ── Workflow strip ── */
+    .workflow-strip {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      margin: 24px 0 28px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .wf-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      min-width: 80px;
+      position: relative;
+    }
+    .wf-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 14px;
+      left: calc(50% + 14px);
+      right: calc(-50% + 14px);
+      height: 2px;
+      background: var(--vh-border);
+      transition: background .4s;
+    }
+    .wf-step.done:not(:last-child)::after {
+      background: linear-gradient(90deg, var(--vh-purple), var(--vh-pink));
+    }
+    .wf-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--vh-border);
+      background: var(--vh-card2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem;
+      transition: all .3s;
+      z-index: 1;
+    }
+    .wf-step.done .wf-dot {
+      background: linear-gradient(135deg, var(--vh-purple), var(--vh-pink));
+      border-color: transparent;
+      color: #fff;
+    }
+    .wf-step.active .wf-dot {
+      border-color: var(--vh-purple);
+      background: rgba(139,92,246,.15);
+      color: var(--vh-purple);
+      box-shadow: 0 0 0 3px rgba(139,92,246,.18);
+    }
+    .wf-label {
+      margin-top: 7px;
+      font-size: .72rem;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--vh-muted);
+      text-align: center;
+      white-space: nowrap;
+    }
+    .wf-step.done .wf-label  { color: var(--vh-text2); }
+    .wf-step.active .wf-label { color: var(--vh-purple); font-weight: 600; }
+
+    /* ── Position accordion ── */
+    .position-accordion {
+      background: var(--vh-card);
+      border: 1px solid var(--vh-border);
+      border-radius: 18px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      transition: box-shadow .25s;
+    }
+    .position-accordion:hover { box-shadow: 0 4px 24px rgba(0,0,0,.18); }
+    .pos-acc-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      cursor: pointer;
+      user-select: none;
+      transition: background .2s;
+    }
+    .pos-acc-head:hover { background: var(--vh-card2); }
+    .pos-acc-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--vh-purple-m), var(--vh-purple));
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 1rem; flex-shrink: 0;
+    }
+    .pos-acc-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: .95rem; color: var(--vh-text); flex: 1; }
+    .pos-acc-meta  { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pos-acc-toggle {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: var(--vh-card2); border: 1px solid var(--vh-border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--vh-muted); font-size: .9rem;
+      transition: transform .25s, background .2s;
+      flex-shrink: 0;
+    }
+    .pos-acc-head.open .pos-acc-toggle { transform: rotate(180deg); background: var(--vh-border); }
+    .pos-acc-body {
+      display: none;
+      padding: 0 20px 20px;
+      border-top: 1px solid var(--vh-border);
+    }
+    .pos-acc-body.open { display: block; }
+
+    /* ── Slot dots ── */
+    .slots-wrap { display: flex; align-items: center; gap: 8px; }
+    .slots-dots { display: flex; gap: 5px; flex-wrap: wrap; }
+    .slot-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--vh-card2); border: 1.5px solid var(--vh-border);
+      transition: background .2s;
+    }
+    .slot-dot.filled {
+      background: linear-gradient(135deg, var(--vh-purple), var(--vh-pink));
+      border-color: transparent;
+    }
+    .slots-label { font-size: .78rem; color: var(--vh-muted); font-family: 'DM Sans', sans-serif; }
+
+    /* ── Suggest panel ── */
+    .suggest-panel {
+      background: var(--vh-card2);
+      border: 1px solid var(--vh-border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .suggest-title {
+      font-family: 'Syne', sans-serif;
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--vh-cyan);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .suggest-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--vh-border);
+    }
+    .suggest-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .suggest-av {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--vh-grad2, linear-gradient(135deg,#7c3aed,#ec4899));
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .suggest-info { flex: 1; min-width: 0; }
+    .suggest-name  { font-size: .85rem; font-weight: 600; color: var(--vh-text); }
+    .suggest-skills{ font-size: .75rem; color: var(--vh-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── Match meter ── */
+    .match-meter { display: flex; align-items: center; gap: 6px; }
+    .match-stars { display: flex; gap: 2px; }
+    .match-stars i { font-size: .85rem; }
+    .star-filled { color: var(--vh-yellow); }
+    .star-empty  { color: var(--vh-border); }
+
+    /* ── Approval panel ── */
+    .approval-panel {
+      background: var(--vh-card);
+      border: 1px solid var(--vh-border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .approval-bulk-row {
+      display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;
+    }
+
+    /* ── Locked overlay ── */
+    .locked-overlay {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 48px 24px;
+      text-align: center;
+    }
+    .locked-overlay i { font-size: 2.4rem; color: var(--vh-muted); }
+    .locked-overlay p { font-size: .9rem; color: var(--vh-text2); max-width: 320px; }
+
+    /* ── Notify panel ── */
+    .notify-panel {
+      background: var(--vh-card2);
+      border: 1px solid var(--vh-border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      display: flex; align-items: center; gap: 16px;
+      margin-top: 24px;
+    }
+    .notify-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--vh-cyan), var(--vh-purple));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem; color: #fff; flex-shrink: 0;
+    }
+    .notify-text { flex: 1; }
+    .notify-text strong { font-family: 'Syne', sans-serif; font-weight: 700; font-size: .9rem; color: var(--vh-text); }
+    .notify-text p { font-size: .8rem; color: var(--vh-muted); margin-top: 2px; }
+
+    /* ── Star rating ── */
+    .rating-input { display: flex; align-items: center; gap: 4px; }
+    .star-btn {
+      background: none; border: none; cursor: pointer;
+      font-size: 1.15rem; color: var(--vh-border);
+      padding: 2px; transition: color .15s, transform .15s;
+    }
+    .star-btn:hover, .star-btn.on { color: var(--vh-yellow); transform: scale(1.2); }
+
+    /* ── Overview table ── */
+    .tbl-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--vh-border); margin-top: 14px; }
+    .tbl-wrap table { width: 100%; border-collapse: collapse; font-family: 'DM Sans', sans-serif; font-size: .84rem; }
+    .tbl-wrap thead th {
+      padding: 12px 16px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--vh-muted);
+      background: var(--vh-card2);
+      border-bottom: 1px solid var(--vh-border);
+      white-space: nowrap;
+    }
+    .tbl-wrap tbody tr { border-bottom: 1px solid var(--vh-border); transition: background .18s; }
+    .tbl-wrap tbody tr:last-child { border-bottom: none; }
+    .tbl-wrap tbody tr:hover { background: var(--vh-card2); }
+    .tbl-wrap tbody td { padding: 12px 16px; color: var(--vh-text); vertical-align: middle; }
+    .td-name  { font-weight: 600; }
+    .td-muted { color: var(--vh-muted); font-size: .8rem; }
+
+    /* ── Edit form ── */
+    .edit-form .form-row   { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .edit-form .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .edit-form .form-label { font-size: .8rem; font-weight: 600; color: var(--vh-text2); font-family: 'DM Sans', sans-serif; }
+    .edit-form .form-hint  { font-size: .75rem; color: var(--vh-muted); }
+    .edit-form .input-wrap { position: relative; }
+    .edit-form .input-icon {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      color: var(--vh-muted); font-size: 1rem; pointer-events: none;
+    }
+    .edit-form .form-input,
+    .edit-form .form-textarea,
+    .edit-form .form-select-field {
+      width: 100%; padding: 10px 12px 10px 36px;
+      background: var(--vh-input-bg);
+      border: 1px solid var(--vh-border);
+      border-radius: 10px;
+      color: var(--vh-text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: .88rem;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      box-sizing: border-box;
+    }
+    .edit-form .form-input:focus,
+    .edit-form .form-textarea:focus,
+    .edit-form .form-select-field:focus { border-color: var(--vh-purple); box-shadow: 0 0 0 3px rgba(139,92,246,.15); }
+    .edit-form .form-textarea { resize: vertical; min-height: 90px; padding-top: 12px; }
+    .edit-form .form-input.no-icon,
+    .edit-form .form-select-field.no-icon { padding-left: 12px; }
+
+    /* Registration reopen toggle */
+    .reg-section { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--vh-border); }
+    .reopen-toggle-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+    .toggle-switch { position: relative; width: 40px; height: 22px; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-track {
+      position: absolute; inset: 0; border-radius: 22px;
+      background: var(--vh-card2); border: 1px solid var(--vh-border);
+      cursor: pointer; transition: background .25s;
+    }
+    .toggle-track::after {
+      content: ''; position: absolute;
+      top: 3px; left: 3px;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--vh-muted); transition: transform .25s, background .25s;
+    }
+    .toggle-switch input:checked + .toggle-track { background: var(--vh-purple); border-color: var(--vh-purple); }
+    .toggle-switch input:checked + .toggle-track::after { transform: translateX(18px); background: #fff; }
+    .reopen-fields-wrap { display: none; margin-top: 14px; }
+    .reopen-fields-wrap.visible { display: block; }
+    .reopen-note {
+      font-size: .78rem; color: var(--vh-orange); background: rgba(251,146,60,.08);
+      border: 1px solid rgba(251,146,60,.2); border-radius: 8px;
+      padding: 8px 12px; margin-top: 10px;
+    }
+
+    /* ── Delete modal ── */
+    .delete-modal-icon {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: rgba(236,72,153,.12);
+      border: 2px solid rgba(236,72,153,.3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem; color: var(--vh-pink);
+      margin: 0 auto 16px;
+      animation: pulseWarn 2s infinite;
+    }
+    @keyframes pulseWarn {
+      0%,100% { box-shadow: 0 0 0 0 rgba(236,72,153,.3); }
+      50%      { box-shadow: 0 0 0 10px rgba(236,72,153,0); }
+    }
+    .delete-modal-title { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 800; color: var(--vh-text); text-align: center; }
+    .delete-modal-desc  { font-size: .88rem; color: var(--vh-text2); text-align: center; margin: 8px 0 16px; }
+    .delete-modal-warn  {
+      background: rgba(236,72,153,.08); border: 1px solid rgba(236,72,153,.22);
+      border-radius: 10px; padding: 10px 14px;
+      font-size: .82rem; color: var(--vh-pink); margin-bottom: 16px;
+    }
+    .delete-confirm-input {
+      width: 100%; padding: 10px 14px;
+      background: var(--vh-input-bg); border: 1px solid var(--vh-border);
+      border-radius: 10px; color: var(--vh-text);
+      font-family: 'DM Sans', sans-serif; font-size: .88rem;
+      outline: none; transition: border-color .2s; box-sizing: border-box;
+    }
+    .delete-confirm-input:focus { border-color: var(--vh-pink); box-shadow: 0 0 0 3px rgba(236,72,153,.15); }
+    .btn-delete-confirm {
+      width: 100%; padding: 11px;
+      background: linear-gradient(135deg, #be123c, var(--vh-pink));
+      border: none; border-radius: 50px;
+      color: #fff; font-family: 'Syne', sans-serif;
+      font-weight: 700; font-size: .9rem; cursor: pointer;
+      margin-top: 12px; transition: opacity .2s, transform .15s;
+    }
+    .btn-delete-confirm:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-delete-confirm:not(:disabled):hover { opacity: .9; transform: translateY(-1px); }
+
+    /* ── Work completed badge ── */
+    .work-completed-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 16px; border-radius: 50px;
+      background: rgba(34,197,94,.12);
+      border: 1px solid rgba(34,197,94,.25);
+      color: var(--vh-green);
+      font-size: .82rem; font-weight: 600;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    /* ── Completed status badge ── */
+    .status-badge.status-completed {
+      background: linear-gradient(135deg, rgba(34,197,94,.15), rgba(6,182,212,.15));
+      border: 1px solid rgba(34,197,94,.3);
+      color: var(--vh-green);
+    }
+
+    /* ── Attendance shortcut link ── */
+    .att-link {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 12px; border-radius: 50px;
+      background: rgba(6,182,212,.1); border: 1px solid rgba(6,182,212,.25);
+      color: var(--vh-cyan); font-size: .78rem; font-weight: 600;
+      text-decoration: none; transition: background .2s, border-color .2s;
+      white-space: nowrap;
+    }
+    .att-link:hover { background: rgba(6,182,212,.18); border-color: rgba(6,182,212,.4); }
+
+    /* ── Filters bar ── */
+    .filters-bar {
+      display: flex; align-items: center; gap: 12px;
+      flex-wrap: wrap; margin-bottom: 18px;
+    }
+    .filter-label { font-size: .8rem; color: var(--vh-muted); font-family: 'DM Sans', sans-serif; }
+
+    /* ── Approval success banner ── */
+    .approval-success-banner {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(34,197,94,.08); border: 1px solid rgba(34,197,94,.2);
+      border-radius: 14px; padding: 14px 18px; margin-bottom: 18px;
+    }
+    .approval-success-banner i { font-size: 1.4rem; color: var(--vh-green); }
+    .approval-success-banner span { font-size: .9rem; color: var(--vh-green); font-weight: 600; }
+
+    /* ── Manual assign details ── */
+    details.manual-assign { margin-top: 14px; }
+    details.manual-assign summary {
+      font-size: .82rem; color: var(--vh-cyan); cursor: pointer;
+      font-weight: 600; font-family: 'DM Sans', sans-serif;
+      list-style: none; display: flex; align-items: center; gap: 6px;
+    }
+    details.manual-assign summary::before { content: '\ea50'; font-family: 'remixicon'; font-size: .9rem; }
+    details.manual-assign[open] summary::before { content: '\ea54'; }
+    .manual-assign-inner { padding: 14px; background: var(--vh-card2); border-radius: 12px; margin-top: 10px; }
+
+    /* ── Move-to-approval strip ── */
+    .move-approval-strip {
+      display: flex; justify-content: flex-end;
+      margin-top: 20px; padding-top: 16px;
+      border-top: 1px solid var(--vh-border);
+    }
+
+    /* ── Blobs ── */
+    .blobs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .blob {
+      position: absolute; border-radius: 50%; filter: blur(80px);
+      opacity: .07;
+    }
+    .blob-1 { width: 520px; height: 520px; background: var(--vh-purple); top: -120px; left: -100px; animation: blobFloat 14s ease-in-out infinite; }
+    .blob-2 { width: 400px; height: 400px; background: var(--vh-pink);   bottom: -80px; right: -80px; animation: blobFloat 18s ease-in-out infinite reverse; }
+    .blob-3 { width: 300px; height: 300px; background: var(--vh-cyan);   top: 40%; left: 50%; animation: blobFloat 22s ease-in-out infinite 4s; }
+    @keyframes blobFloat {
+      0%,100% { transform: translate(0,0) scale(1); }
+      33%      { transform: translate(30px,-20px) scale(1.04); }
+      66%      { transform: translate(-20px,30px) scale(.97); }
+    }
+
+    /* ── Misc ── */
+    .vol-row-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pos-section-label {
+      font-size: .76rem; font-weight: 700; color: var(--vh-muted);
+      text-transform: uppercase; letter-spacing: .08em;
+      margin: 20px 0 8px;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .pos-section-label:first-child { margin-top: 0; }
+    .all-slots-filled {
+      text-align: center; padding: 16px;
+      color: var(--vh-green); font-size: .88rem; font-weight: 600;
+      background: rgba(34,197,94,.07); border-radius: 12px; margin-top: 12px;
+    }
+    .all-slots-filled i { margin-right: 6px; }
+    .rating-save-form { display: inline-flex; align-items: center; gap: 8px; }
+    input[type="hidden"].rating-val {}
+  </style>
+</head>
+<body>
+
+<!-- Blobs -->
+<div class="blobs" aria-hidden="true">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<!-- Sidebar -->
+{% set sidebar_active = 'applications' %}
+{% include 'organization/sidebar.html' %}
+
+<!-- Sidebar backdrop -->
+<div id="sidebarBackdrop" onclick="closeSidebar()"></div>
+
+<!-- ══════════════════════════ MAIN WRAP ══════════════════════════ -->
+<div class="main-wrap">
+
+  <!-- ── Topbar ── -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn" id="menuToggle" aria-label="Open menu">
+        <i class="ri-menu-3-line"></i>
+      </button>
+      <nav class="topbar-crumb" aria-label="Breadcrumb">
+        <a href="{{ url_for('organization.dashboard') }}">Home</a>
+        <i class="ri-arrow-right-s-line"></i>
+        <a href="{{ url_for('organization.dashboard') }}">Dashboard</a>
+        <i class="ri-arrow-right-s-line"></i>
+        <span>Manage Volunteers</span>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn" id="themeToggle" aria-label="Toggle theme">
+        <i class="ri-moon-line" id="themeIcon"></i>
+      </button>
+      <a href="{{ url_for('organization.dashboard') }}" class="icon-btn" aria-label="Back to dashboard">
+        <i class="ri-home-4-line"></i>
+      </a>
+    </div>
+  </header>
+
+  <!-- ── Flash messages ── -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-wrap">
+        {% for cat, msg in messages %}
+          <div class="flash flash-{{ cat }}">
+            {% if cat == 'success' %}<i class="ri-checkbox-circle-line"></i>
+            {% elif cat == 'warning' %}<i class="ri-alert-line"></i>
+            {% else %}<i class="ri-error-warning-line"></i>{% endif %}
+            <span>{{ msg }}</span>
+            <button class="flash-x" onclick="this.parentElement.remove()" aria-label="Dismiss">
+              <i class="ri-close-line"></i>
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- ══════════════════════════ PAGE ══════════════════════════ -->
+  <main class="page">
+    {# work_completed is not yet passed from the route — default to false safely #}
+    {% set work_completed = work_completed if work_completed is defined else false %}
+
+    {# ── Pre-compute counts ── #}
+    {% set ns = namespace(
+      total=0, assigned=0, approved=0, pending=0, rejected=0,
+      any_assigned=false, any_approved=false
+    ) %}
+    {% for pos in positions %}
+      {% set pos_id = pos[0] %}
+      {% for v in volunteers_by_position.get(pos_id, []) %}
+        {% set ns.total = ns.total + 1 %}
+        {% if v[10] == 'Assigned' %}
+          {% set ns.assigned  = ns.assigned  + 1 %}
+          {% set ns.any_assigned = true %}
+        {% elif v[10] == 'Approved' %}
+          {% set ns.approved  = ns.approved  + 1 %}
+          {% set ns.any_approved = true %}
+        {% elif v[10] in ['Applied', 'Awaiting Approval'] %}
+          {% set ns.pending   = ns.pending   + 1 %}
+        {% elif v[10] == 'Rejected' %}
+          {% set ns.rejected  = ns.rejected  + 1 %}
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+    {% for v in unassigned %}
+      {% set ns.total = ns.total + 1 %}
+      {% if v[10] in ['Applied', 'Awaiting Approval'] %}{% set ns.pending = ns.pending + 1 %}{% endif %}
+    {% endfor %}
+    {% set approved_count = ns.approved %}
+
+    <!-- ── Hero ── -->
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="hero-left">
+          <div class="hero-icon"><i class="ri-group-line"></i></div>
+          <div>
+            <h1 class="hero-title">{{ activity[0] if activity else 'Activity' }}</h1>
+            <p class="hero-sub">
+              <i class="ri-briefcase-line"></i> {{ activity[1] if activity else '' }}
+              &nbsp;·&nbsp;
+              <i class="ri-map-pin-2-line"></i> {{ activity[2] if activity else '' }}
+              &nbsp;·&nbsp;
+              <i class="ri-calendar-line"></i>
+              {{ activity[3].strftime('%b %d, %Y') if activity and activity[3] else '' }}
+              {% if activity and activity[4] %} – {{ activity[4].strftime('%b %d, %Y') }}{% endif %}
+            </p>
+          </div>
+        </div>
+        <div class="hero-right">
+          {% if work_completed %}
+            <span class="work-completed-badge"><i class="ri-checkbox-circle-fill"></i> Work Completed</span>
+          {% endif %}
+
+          <a href="/organization/attendance/{{ activity_id }}"
+            class="btn-vh-secondary"
+            style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">
+            <i class="ri-calendar-check-line"></i> Attendance
+          </a>
+
+          <button class="btn-vh-primary" onclick="openEditModal()">
+            <i class="ri-edit-line"></i> Edit Activity
+          </button>
+
+          <button class="btn-vh-danger" onclick="openDeleteModal()">
+            <i class="ri-delete-bin-6-line"></i> Delete
+          </button>
+
+          {% if is_reg_open %}
+            <form method="POST" action="{{ url_for('organization.close_registration', activity_id=activity_id) }}" style="display:inline;">
+              <button type="submit" class="btn-vh-warn">
+                <i class="ri-door-closed-line"></i> Close Registration
+              </button>
+            </form>
+          {% endif %}
+
+          <form method="POST" action="{{ url_for('organization.notify_all', activity_id=activity_id) }}" style="display:inline;">
+            <button type="submit" class="btn-vh-secondary">
+              <i class="ri-notification-3-line"></i> Notify Eligible
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Registration status banner ── -->
+    {% if is_reg_open %}
+      <div class="reg-banner open">
+        <i class="ri-door-open-line"></i>
+        <span>Registration is <strong>open</strong> — closes
+          {{ activity[7].strftime('%b %d, %Y at %I:%M %p') if activity and activity[7] else 'N/A' }}
+        </span>
+      </div>
+    {% elif is_reg_upcoming %}
+      <div class="reg-banner upcoming">
+        <i class="ri-time-line"></i>
+        <span>Registration <strong>opens</strong>
+          {{ activity[6].strftime('%b %d, %Y at %I:%M %p') if activity and activity[6] else 'N/A' }}
+        </span>
+      </div>
+    {% else %}
+      <div class="reg-banner closed">
+        <i class="ri-door-closed-line"></i>
+        <span>Registration is <strong>closed</strong></span>
+      </div>
+    {% endif %}
+
+    <!-- ── Stats row ── -->
+    <div class="stats-row cols-6">
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-icon purple"><i class="ri-group-line"></i></div>
+          <span class="stat-pill neu">Total</span>
+        </div>
+        <div class="stat-val">{{ ns.total }}</div>
+        <div class="stat-lbl">Applicants</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-icon cyan"><i class="ri-award-line"></i></div>
+          <span class="stat-pill neu">Assigned</span>
+        </div>
+        <div class="stat-val">{{ ns.assigned }}</div>
+        <div class="stat-lbl">Assigned</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-icon green"><i class="ri-checkbox-circle-line"></i></div>
+          <span class="stat-pill up">Approved</span>
+        </div>
+        <div class="stat-val">{{ ns.approved }}</div>
+        <div class="stat-lbl">Approved</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-icon orange"><i class="ri-time-line"></i></div>
+          <span class="stat-pill warn">Pending</span>
+        </div>
+        <div class="stat-val">{{ ns.pending }}</div>
+        <div class="stat-lbl">Pending</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-icon pink"><i class="ri-close-circle-line"></i></div>
+          <span class="stat-pill pink">Rejected</span>
+        </div>
+        <div class="stat-val">{{ ns.rejected }}</div>
+        <div class="stat-lbl">Rejected</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-icon {{ 'green' if work_completed else 'orange' }}">
+            <i class="ri-{{ 'checkbox-circle' if work_completed else 'loader' }}-line"></i>
+          </div>
+          <span class="stat-pill {{ 'up' if work_completed else 'warn' }}">
+            {{ 'Done' if work_completed else 'Active' }}
+          </span>
+        </div>
+        <div class="stat-val">{{ 'Done' if work_completed else 'Active' }}</div>
+        <div class="stat-lbl">Work Status</div>
+      </div>
+    </div>
+
+    <!-- ── Workflow strip ── -->
+    {% set step1_done = not is_reg_upcoming %}
+    {% set step2_done = step1_done %}
+    {% set step3_done = ns.any_assigned %}
+    {% set step4_done = ns.any_approved %}
+    {% set step5_done = work_completed %}
+    <div class="workflow-strip" role="list" aria-label="Workflow steps">
+      <div class="wf-step {{ 'done' if step1_done else 'active' }}" role="listitem">
+        <div class="wf-dot"><i class="ri-file-list-3-line"></i></div>
+        <span class="wf-label">Applications</span>
+      </div>
+      <div class="wf-step {{ 'done' if step2_done else '' }}" role="listitem">
+        <div class="wf-dot"><i class="ri-door-closed-line"></i></div>
+        <span class="wf-label">Reg. Closed</span>
+      </div>
+      <div class="wf-step {{ 'done' if step3_done else ('active' if step2_done else '') }}" role="listitem">
+        <div class="wf-dot"><i class="ri-award-line"></i></div>
+        <span class="wf-label">Assignment</span>
+      </div>
+      <div class="wf-step {{ 'done' if step4_done else ('active' if step3_done else '') }}" role="listitem">
+        <div class="wf-dot"><i class="ri-send-plane-line"></i></div>
+        <span class="wf-label">Submitted</span>
+      </div>
+      <div class="wf-step {{ 'done' if step5_done else ('active' if step4_done else '') }}" role="listitem">
+        <div class="wf-dot"><i class="ri-checkbox-circle-line"></i></div>
+        <span class="wf-label">Approved</span>
+      </div>
+      <div class="wf-step {{ 'active' if work_completed else '' }}" role="listitem">
+        <div class="wf-dot"><i class="ri-flag-line"></i></div>
+        <span class="wf-label">Completed</span>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════ TAB NAV ══════════════════════════ -->
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-btn active" id="main-tab-applications" role="tab"
+              aria-selected="true" aria-controls="panel-applications"
+              onclick="switchMainTab('applications')">
+        <i class="ri-file-list-3-line"></i> Applications
+        <span class="tab-count" id="sb-apps">{{ ns.total }}</span>
+      </button>
+      <button class="tab-btn" id="main-tab-assignment" role="tab"
+              aria-selected="false" aria-controls="panel-assignment"
+              onclick="switchMainTab('assignment')">
+        <i class="ri-award-line"></i> Assignment
+      </button>
+      <button class="tab-btn" id="main-tab-approval" role="tab"
+              aria-selected="false" aria-controls="panel-approval"
+              onclick="switchMainTab('approval')">
+        <i class="ri-checkbox-circle-line"></i> Approval
+      </button>
+      <button class="tab-btn" id="main-tab-overview" role="tab"
+              aria-selected="false" aria-controls="panel-overview"
+              onclick="switchMainTab('overview')">
+        <i class="ri-bar-chart-box-line"></i> Overview
+      </button>
+      <a href="/organization/attendance/{{ activity_id }}"
+         class="tab-btn" role="tab">
+        <i class="ri-calendar-check-line"></i> Attendance
+        {% if not work_completed and approved_count > 0 %}
+          <span class="tab-count" style="background:var(--vh-orange);color:#fff;">!</span>
+        {% endif %}
+      </a>
+    </nav>
+
+    <!-- ══════════════════════════ PANEL: APPLICATIONS ══════════════════════════ -->
+    <div id="panel-applications" role="tabpanel" aria-labelledby="main-tab-applications">
+
+      <!-- Filters bar -->
+      <div class="filters-bar">
+        <div class="search-wrap" style="flex:1; min-width:200px;">
+          <i class="ri-search-line search-icon"></i>
+          <input type="text" class="search-input" id="appSearch"
+                 placeholder="Search by name, email, skill…"
+                 oninput="filterApplicants()" />
+        </div>
+        <span class="filter-label">Filter:</span>
+        <select class="filter-select" id="statusFilter" onchange="filterApplicants()">
+          <option value="">All Statuses</option>
+          <option value="Applied">Applied</option>
+          <option value="Assigned">Assigned</option>
+          <option value="Awaiting Approval">Awaiting Approval</option>
+          <option value="Approved">Approved</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+        <select class="filter-select" id="posFilter" onchange="filterApplicants()">
+          <option value="">All Positions</option>
+          {% for pos in positions %}
+            <option value="{{ pos[1] }}">{{ pos[1] }}</option>
+          {% endfor %}
+          <option value="Unassigned">Unassigned</option>
+        </select>
+      </div>
+
+      <div class="vol-list" id="applicants-list">
+
+        {# — Volunteers by position — #}
+        {% for pos in positions %}
+          {% set pos_id = pos[0] %}
+          {% set pos_skills_list = pos[2].split(',') | map('trim') | list if pos[2] else [] %}
+          {% set pos_vols = volunteers_by_position.get(pos_id, []) %}
+          {% if pos_vols %}
+            <p class="pos-section-label"><i class="ri-briefcase-4-line"></i> {{ pos[1] }}</p>
+            {% for v in pos_vols %}
+              {# Smart status badge — v[10] is display_status from workflow_label() #}
+              {# cert_status not in this schema; work_completed post-activity state #}
+              {% if work_completed %}
+                {% set disp_cls = 'awaiting-approval' %}
+                {% set disp_label = 'Cert. Pending' %}
+                {% set disp_icon = 'ri-time-line' %}
+              {% elif v[10] == 'Approved' and v[6] %}
+                {% set disp_cls = 'approved' %}
+                {% set disp_label = 'Present' %}
+                {% set disp_icon = 'ri-checkbox-circle-line' %}
+              {% elif v[10] == 'Approved' %}
+                {% set disp_cls = 'approved' %}
+                {% set disp_label = 'Approved' %}
+                {% set disp_icon = 'ri-checkbox-circle-line' %}
+              {% elif v[10] == 'Assigned' %}
+                {% set disp_cls = 'assigned' %}
+                {% set disp_label = 'Assigned' %}
+                {% set disp_icon = 'ri-award-line' %}
+              {% elif v[10] == 'Awaiting Approval' %}
+                {% set disp_cls = 'awaiting-approval' %}
+                {% set disp_label = 'Awaiting Approval' %}
+                {% set disp_icon = 'ri-time-line' %}
+              {% elif v[10] == 'Rejected' %}
+                {% set disp_cls = 'rejected' %}
+                {% set disp_label = 'Rejected' %}
+                {% set disp_icon = 'ri-close-circle-line' %}
+              {% else %}
+                {% set disp_cls = 'applied' %}
+                {% set disp_label = v[10] %}
+                {% set disp_icon = 'ri-user-add-line' %}
+              {% endif %}
+
+              <div class="vol-row"
+                   data-name="{{ (v[1]|lower) ~ ' ' ~ (v[2]|lower) }}"
+                   data-email="{{ v[3]|lower }}"
+                   data-skills="{{ v[5]|lower if v[5] else '' }}"
+                   data-status="{{ v[10] }}"
+                   data-position="{{ pos[1] }}">
+                <div class="vol-avatar">{{ v[1][0]|upper }}{{ v[2][0]|upper }}</div>
+                <div class="vol-info">
+                  <div class="vol-name">{{ v[1] }} {{ v[2] }}</div>
+                  <div class="vol-email">{{ v[3] }}{% if v[4] %} · {{ v[4] }}{% endif %}</div>
+                  <div class="vol-skills">
+                    {% if v[5] %}
+                      {% for sk in v[5].split(',') %}
+                        {% set sk_t = sk.strip() %}
+                        <span class="skill-tag {% if sk_t in pos_skills_list %}match{% endif %}">{{ sk_t }}</span>
+                      {% endfor %}
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="vol-position">
+                  <div class="vol-position-label">Position</div>
+                  <div class="vol-position-val">{{ pos[1] }}</div>
+                </div>
+                <div class="vol-row-actions">
+                  <span class="status-badge status-{{ disp_cls }}">
+                    <i class="{{ disp_icon }}"></i> {{ disp_label }}
+                  </span>
+                  {% if not is_reg_open %}
+                    <a href="/organization/attendance/{{ activity_id }}"
+                       class="att-link">
+                      <i class="ri-calendar-check-line"></i> Attendance
+                    </a>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endfor %}
+
+        {# — Unassigned volunteers — #}
+        {% if unassigned %}
+          <p class="pos-section-label"><i class="ri-user-unfollow-line"></i> Unassigned</p>
+          {% for v in unassigned %}
+            <div class="vol-row"
+                 data-name="{{ (v[1]|lower) ~ ' ' ~ (v[2]|lower) }}"
+                 data-email="{{ v[3]|lower }}"
+                 data-skills="{{ v[5]|lower if v[5] else '' }}"
+                 data-status="{{ v[10] }}"
+                 data-position="Unassigned">
+              <div class="vol-avatar">{{ v[1][0]|upper }}{{ v[2][0]|upper }}</div>
+              <div class="vol-info">
+                <div class="vol-name">{{ v[1] }} {{ v[2] }}</div>
+                <div class="vol-email">{{ v[3] }}{% if v[4] %} · {{ v[4] }}{% endif %}</div>
+                <div class="vol-skills">
+                  {% if v[5] %}
+                    {% for sk in v[5].split(',') %}
+                      <span class="skill-tag">{{ sk.strip() }}</span>
+                    {% endfor %}
+                  {% endif %}
+                </div>
+              </div>
+              <div class="vol-position">
+                <div class="vol-position-label">Position</div>
+                <div class="vol-position-val" style="color:var(--vh-muted);">Unassigned</div>
+              </div>
+              <div class="vol-row-actions">
+                <span class="status-badge status-applied">
+                  <i class="ri-user-add-line"></i> {{ v[10] }}
+                </span>
+              </div>
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        {% if ns.total == 0 %}
+          <div class="empty-state">
+            <i class="ri-group-line"></i>
+            <p>No applicants yet</p>
+          </div>
+        {% endif %}
+
+      </div>{# /applicants-list #}
+    </div>{# /panel-applications #}
+
+    <!-- ══════════════════════════ PANEL: ASSIGNMENT ══════════════════════════ -->
+    <div id="panel-assignment" role="tabpanel" aria-labelledby="main-tab-assignment" hidden>
+
+      {% if is_reg_open or is_reg_upcoming %}
+        <div class="locked-overlay">
+          <i class="ri-lock-2-line"></i>
+          <p>Assignment is locked while registration is {{ 'open' if is_reg_open else 'upcoming' }}.
+             Close registration first to begin assigning volunteers.</p>
+        </div>
+      {% else %}
+
+        {% set ns2 = namespace(any_assigned_here=false) %}
+        {% for pos in positions %}
+          {% set pos_id = pos[0] %}
+          {% set pos_skills_list = pos[2].split(',') | map('trim') | list if pos[2] else [] %}
+          {% set assigned_vols = volunteers_by_position.get(pos_id, []) %}
+          {% set eligible_vols = eligible_by_position.get(pos_id, []) %}
+          {% set slots_left = pos[3] - pos[4] %}
+
+          <div class="position-accordion" id="acc-assign-{{ pos_id }}">
+            <div class="pos-acc-head" id="acc-assign-head-{{ pos_id }}"
+                 onclick="toggleAcc('acc-assign-{{ pos_id }}')">
+              <div class="pos-acc-icon"><i class="ri-briefcase-4-line"></i></div>
+              <div class="pos-acc-title">{{ pos[1] }}</div>
+              <div class="pos-acc-meta">
+                {% if pos[2] %}
+                  {% for sk in pos[2].split(',') %}
+                    <span class="skill-tag" style="font-size:.72rem;padding:3px 8px;border-color:rgba(6,182,212,.3);color:var(--vh-cyan);">{{ sk.strip() }}</span>
+                  {% endfor %}
+                {% endif %}
+                <div class="slots-wrap">
+                  <div class="slots-dots">
+                    {% for i in range(pos[3]) %}
+                      <div class="slot-dot {% if i < pos[4] %}filled{% endif %}"></div>
+                    {% endfor %}
+                  </div>
+                  <span class="slots-label">{{ pos[4] }}/{{ pos[3] }}</span>
+                </div>
+              </div>
+              <div class="pos-acc-toggle"><i class="ri-arrow-down-s-line"></i></div>
+            </div>
+            <div class="pos-acc-body" id="acc-assign-body-{{ pos_id }}">
+
+              {# Assigned volunteers list #}
+              {% if assigned_vols %}
+                <div class="vol-list" style="margin-top:14px;">
+                  {% for v in assigned_vols %}
+                    <div class="vol-row">
+                      <div class="vol-avatar">{{ v[1][0]|upper }}{{ v[2][0]|upper }}</div>
+                      <div class="vol-info">
+                        <div class="vol-name">{{ v[1] }} {{ v[2] }}</div>
+                        <div class="vol-email">{{ v[3] }}</div>
+                        <div class="vol-skills">
+                          {% if v[5] %}{% for sk in v[5].split(',') %}
+                            {% set sk_t = sk.strip() %}
+                            <span class="skill-tag {% if sk_t in pos_skills_list %}match{% endif %}">{{ sk_t }}</span>
+                          {% endfor %}{% endif %}
+                        </div>
+                      </div>
+                      <span class="status-badge status-{{ v[10]|lower|replace(' ','-') }}">{{ v[10] }}</span>
+                      {% if v[10] not in ['Approved','Rejected'] %}
+                        <div class="vol-row-actions">
+                          <form method="POST" action="{{ url_for('organization.approve_volunteer', va_id=v[0]) }}" style="display:inline;">
+                            <button type="submit" class="btn-vh-success" style="padding:5px 12px;font-size:.8rem;">
+                              <i class="ri-checkbox-circle-line"></i> Approve
+                            </button>
+                          </form>
+                          <form method="POST" action="{{ url_for('organization.reject_volunteer', va_id=v[0]) }}" style="display:inline;">
+                            <button type="submit" class="btn-vh-danger" style="padding:5px 12px;font-size:.8rem;">
+                              <i class="ri-close-circle-line"></i> Reject
+                            </button>
+                          </form>
+                          <form method="POST" action="{{ url_for('organization.reassign_volunteer', va_id=v[0]) }}" style="display:inline;">
+                            <button type="submit" class="btn-vh-secondary" style="padding:5px 12px;font-size:.8rem;">
+                              <i class="ri-user-unfollow-line"></i> Unassign
+                            </button>
+                          </form>
+                        </div>
+                      {% endif %}
+                      {% if v[10] == 'Assigned' %}{% set ns2.any_assigned_here = true %}{% endif %}
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+
+              {# Slot suggestions #}
+              {% if slots_left > 0 and eligible_vols %}
+                <div class="suggest-panel">
+                  <div class="suggest-title">
+                    <i class="ri-sparkling-line"></i> Skill-Based Suggestions
+                    <span style="font-weight:400;color:var(--vh-muted);font-size:.78rem;">({{ slots_left }} slot{{ 's' if slots_left != 1 }} left)</span>
+                  </div>
+                  {% for ev in eligible_vols %}
+                    <div class="suggest-item">
+                      <div class="suggest-av">{{ ev[1][0]|upper }}{{ ev[2][0]|upper }}</div>
+                      <div class="suggest-info">
+                        <div class="suggest-name">{{ ev[1] }} {{ ev[2] }}</div>
+                        <div class="suggest-skills">{{ ev[4] if ev[4] else '—' }}</div>
+                      </div>
+                      <div class="match-meter">
+                        <div class="match-stars">
+                          {% for s in range(5) %}
+                            <i class="ri-star-{{ 'fill star-filled' if s < ev[5] else 'line star-empty' }}"></i>
+                          {% endfor %}
+                        </div>
+                      </div>
+                      <form method="POST"
+                            action="{{ url_for('organization.assign_volunteer', activity_id=activity_id, position_id=pos_id, volunteer_id=ev[0]) }}"
+                            style="display:inline;">
+                        <button type="submit" class="btn-vh-primary" style="padding:5px 14px;font-size:.8rem;">
+                          <i class="ri-user-add-line"></i> Assign
+                        </button>
+                      </form>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% elif slots_left == 0 %}
+                <div class="all-slots-filled">
+                  <i class="ri-checkbox-circle-fill"></i> All slots filled for this position
+                </div>
+              {% endif %}
+
+              {# Manual assignment override #}
+              {% if slots_left > 0 and unassigned %}
+                <details class="manual-assign">
+                  <summary>Manual assignment override</summary>
+                  <div class="manual-assign-inner">
+                    <form method="POST"
+                          action="{{ url_for('organization.assign_manual', activity_id=activity_id, position_id=pos_id) }}"
+                          style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                      <select name="volunteer_id" class="assign-select" required style="flex:1;min-width:160px;">
+                        <option value="">Select volunteer…</option>
+                        {% for uv in unassigned %}
+                          <option value="{{ uv[11] }}">{{ uv[1] }} {{ uv[2] }}</option>
+                        {% endfor %}
+                      </select>
+                      <button type="submit" class="btn-vh-secondary" style="padding:7px 16px;font-size:.82rem;">
+                        <i class="ri-user-add-line"></i> Assign
+                      </button>
+                    </form>
+                  </div>
+                </details>
+              {% endif %}
+
+            </div>{# /pos-acc-body #}
+          </div>{# /position-accordion #}
+        {% endfor %}
+
+        {# Move to Approval button #}
+        {% if ns2.any_assigned_here %}
+          <div class="move-approval-strip">
+            <button class="btn-vh-primary" onclick="switchMainTab('approval')">
+              <i class="ri-arrow-right-circle-line"></i> Move to Approval Tab
+            </button>
+          </div>
+        {% endif %}
+
+      {% endif %}
+    </div>{# /panel-assignment #}
+
+    <!-- ══════════════════════════ PANEL: APPROVAL ══════════════════════════ -->
+    <div id="panel-approval" role="tabpanel" aria-labelledby="main-tab-approval" hidden>
+
+      {# Collect awaiting approval list #}
+      {% set ns3 = namespace(awaiting=[], all_approved=[], has_awaiting=false, has_approved=false) %}
+      {% for pos in positions %}
+        {% for v in volunteers_by_position.get(pos[0], []) %}
+          {% if v[10] in ['Assigned', 'Awaiting Approval'] %}
+            {% set _ = ns3.awaiting.append(v) %}
+            {% set ns3.has_awaiting = true %}
+          {% elif v[10] == 'Approved' %}
+            {% set _ = ns3.all_approved.append(v) %}
+            {% set ns3.has_approved = true %}
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+      {% for v in unassigned %}
+        {% if v[10] == 'Applied' %}
+          {% set _ = ns3.awaiting.append(v) %}
+          {% set ns3.has_awaiting = true %}
+        {% endif %}
+      {% endfor %}
+
+      {% if ns3.has_awaiting %}
+        <div class="approval-panel">
+          <div class="approval-bulk-row">
+            <form method="POST" action="{{ url_for('organization.approve_all', activity_id=activity_id) }}" style="display:inline;">
+              <button type="submit" class="btn-vh-success">
+                <i class="ri-checkbox-circle-line"></i> Approve All
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('organization.reject_all', activity_id=activity_id) }}" style="display:inline;">
+              <button type="submit" class="btn-vh-danger">
+                <i class="ri-close-circle-line"></i> Reject All
+              </button>
+            </form>
+          </div>
+          <div class="vol-list">
+            {% for v in ns3.awaiting %}
+              <div class="vol-row">
+                <div class="vol-avatar">{{ v[1][0]|upper }}{{ v[2][0]|upper }}</div>
+                <div class="vol-info">
+                  <div class="vol-name">{{ v[1] }} {{ v[2] }}</div>
+                  <div class="vol-email">{{ v[3] }}</div>
+                  <div class="vol-skills">
+                    {% if v[5] %}{% for sk in v[5].split(',') %}
+                      <span class="skill-tag">{{ sk.strip() }}</span>
+                    {% endfor %}{% endif %}
+                  </div>
+                </div>
+                <span class="status-badge status-{{ v[10]|lower|replace(' ','-') }}">{{ v[10] }}</span>
+                <div class="vol-row-actions">
+                  <form method="POST" action="{{ url_for('organization.approve_volunteer', va_id=v[0]) }}" style="display:inline;">
+                    <button type="submit" class="btn-vh-success" style="padding:5px 12px;font-size:.8rem;">
+                      <i class="ri-checkbox-circle-line"></i> Approve
+                    </button>
+                  </form>
+                  <form method="POST" action="{{ url_for('organization.reject_volunteer', va_id=v[0]) }}" style="display:inline;">
+                    <button type="submit" class="btn-vh-danger" style="padding:5px 12px;font-size:.8rem;">
+                      <i class="ri-close-circle-line"></i> Reject
+                    </button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+      {% elif ns3.has_approved %}
+        <div class="approval-success-banner">
+          <i class="ri-checkbox-circle-fill"></i>
+          <span>All volunteers have been approved for this activity.</span>
+        </div>
+        <div class="vol-list">
+          {% for v in ns3.all_approved %}
+            <div class="vol-row">
+              <div class="vol-avatar">{{ v[1][0]|upper }}{{ v[2][0]|upper }}</div>
+              <div class="vol-info">
+                <div class="vol-name">{{ v[1] }} {{ v[2] }}</div>
+                <div class="vol-email">{{ v[3] }}</div>
+              </div>
+              <span class="status-badge status-approved">
+                <i class="ri-checkbox-circle-line"></i> Approved
+              </span>
+              <!-- Star rating -->
+              <div class="vol-row-actions">
+                <form method="POST" action="{{ url_for('organization.update', id=v[0]) }}"
+                      class="rating-save-form">
+                  <div class="rating-input">
+                    {% set cur_rating = v[7]|int if v[7] else 0 %}
+                    {% for s in range(1,6) %}
+                      <button type="button" class="star-btn {% if s <= cur_rating %}on{% endif %}"
+                              onclick="setRating(this)" data-val="{{ s }}">
+                        <i class="ri-star-{{ 'fill' if s <= cur_rating else 'line' }}"></i>
+                      </button>
+                    {% endfor %}
+                    <input type="hidden" name="rating" class="rating-val" value="{{ cur_rating }}" />
+                  </div>
+                  <button type="submit" class="btn-vh-secondary" style="padding:5px 12px;font-size:.78rem;">
+                    <i class="ri-save-line"></i> Save
+                  </button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+      {% else %}
+        <div class="empty-state">
+          <i class="ri-checkbox-circle-line"></i>
+          <p>No volunteers awaiting approval</p>
+        </div>
+      {% endif %}
+
+    </div>{# /panel-approval #}
+
+    <!-- ══════════════════════════ PANEL: OVERVIEW ══════════════════════════ -->
+    <div id="panel-overview" role="tabpanel" aria-labelledby="main-tab-overview" hidden>
+
+      {% for pos in positions %}
+        {% set pos_id = pos[0] %}
+        {% set ov_vols = volunteers_by_position.get(pos_id, []) %}
+
+        <div class="position-accordion" style="cursor:default;">
+          <div class="pos-acc-head" style="cursor:default;">
+            <div class="pos-acc-icon"><i class="ri-briefcase-4-line"></i></div>
+            <div class="pos-acc-title">{{ pos[1] }}</div>
+            <div class="pos-acc-meta">
+              <span class="slots-label">{{ pos[4] }}/{{ pos[3] }} filled</span>
+            </div>
+          </div>
+          <div class="pos-acc-body open">
+            {% if ov_vols %}
+              <div class="tbl-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Volunteer</th>
+                      <th>Email</th>
+                      <th>Skills</th>
+                      <th>Status</th>
+                      <th>Attendance</th>
+                      <th>Rating</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for v in ov_vols %}
+                      <tr>
+                        <td class="td-name">{{ v[1] }} {{ v[2] }}</td>
+                        <td class="td-muted">{{ v[3] }}</td>
+                        <td>
+                          {% if v[5] %}{% for sk in v[5].split(',') %}
+                            <span class="skill-tag" style="font-size:.72rem;padding:2px 7px;">{{ sk.strip() }}</span>
+                          {% endfor %}{% else %}—{% endif %}
+                        </td>
+                        <td>
+                          <span class="status-badge status-{{ v[10]|lower|replace(' ','-') }}" style="font-size:.75rem;">{{ v[10] }}</span>
+                        </td>
+                        <td>
+                          {% if v[6] is none %}<span class="td-muted">Pending</span>
+                          {% elif v[6] %}<span style="color:var(--vh-green);font-weight:600;"><i class="ri-checkbox-circle-fill"></i> Present</span>
+                          {% else %}<span style="color:var(--vh-pink);font-weight:600;"><i class="ri-close-circle-fill"></i> Absent</span>
+                          {% endif %}
+                        </td>
+                        <td>
+                          {% if v[7] %}
+                            <span style="color:var(--vh-yellow);">
+                              {% for s in range(v[7]|int) %}<i class="ri-star-fill"></i>{% endfor %}
+                            </span>
+                            <span class="td-muted">({{ '%.1f'|format(v[7]) }})</span>
+                          {% else %}<span class="td-muted">—</span>{% endif %}
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="td-muted" style="padding:12px 0;">No volunteers assigned to this position.</p>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+
+      <!-- Notify panel -->
+      <div class="notify-panel">
+        <div class="notify-icon"><i class="ri-notification-3-line"></i></div>
+        <div class="notify-text">
+          <strong>Notify All Volunteers</strong>
+          <p>Send a message or update to everyone registered for this activity.</p>
+        </div>
+        <form method="POST" action="{{ url_for('organization.notify_all', activity_id=activity_id) }}" style="display:inline;">
+          <button type="submit" class="btn-vh-secondary">
+            <i class="ri-send-plane-line"></i> Notify All
+          </button>
+        </form>
+      </div>
+
+    </div>{# /panel-overview #}
+
+  </main>{# /page #}
+
+  <!-- ── Footer ── -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">VolunteerHub</div>
+      <div class="footer-links">
+        <a href="#">Help</a>
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+      </div>
+      <div class="footer-copy">© {{ 2025 }} VolunteerHub. All rights reserved.</div>
+    </div>
+  </footer>
+
+</div>{# /main-wrap #}
+
+
+<!-- ══════════════════════════ EDIT MODAL ══════════════════════════ -->
+<div class="modal-overlay" id="editModal" onclick="if(event.target===this)closeEditModal()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" style="max-width:680px;">
+    <div class="modal-head">
+      <div class="modal-title" id="editModalTitle">
+        <i class="ri-edit-line"></i> Edit Activity
+      </div>
+      <button class="btn-close" onclick="closeEditModal()" aria-label="Close"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('organization.edit_activity', activity_id=activity_id) }}"
+            class="edit-form" id="editActivityForm">
+
+        <!-- Row 1: Name + Type -->
+        <div class="form-row" style="margin-bottom:16px;">
+          <div class="form-group">
+            <label class="form-label" for="edit-name">Activity Name</label>
+            <div class="input-wrap">
+              <i class="ri-file-text-line input-icon"></i>
+              <input type="text" id="edit-name" name="name" class="form-input"
+                     value="{{ activity[0] if activity else '' }}" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-type">Activity Type</label>
+            <div class="input-wrap">
+              <i class="ri-tag-3-line input-icon"></i>
+              <input type="text" id="edit-type" name="activity_type" class="form-input"
+                     value="{{ activity[1] if activity else '' }}" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Venue -->
+        <div class="form-group" style="margin-bottom:16px;">
+          <label class="form-label" for="edit-place">Venue / Place</label>
+          <div class="input-wrap">
+            <i class="ri-map-pin-2-line input-icon"></i>
+            <input type="text" id="edit-place" name="place" class="form-input"
+                   value="{{ activity[2] if activity else '' }}" />
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group" style="margin-bottom:16px;">
+          <label class="form-label" for="edit-desc">Description</label>
+          <div class="input-wrap">
+            <i class="ri-align-left input-icon" style="top:14px;transform:none;"></i>
+            <textarea id="edit-desc" name="description" class="form-textarea">{{ activity[5] if activity else '' }}</textarea>
+          </div>
+        </div>
+
+        <!-- Row 2: Start + End -->
+        <div class="form-row" style="margin-bottom:16px;">
+          <div class="form-group">
+            <label class="form-label" for="edit-start">Start Date</label>
+            <div class="input-wrap">
+              <i class="ri-calendar-line input-icon"></i>
+              <input type="date" id="edit-start" name="start_date" class="form-input"
+                     value="{{ activity[3].strftime('%Y-%m-%d') if activity and activity[3] else '' }}" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-end">End Date</label>
+            <div class="input-wrap">
+              <i class="ri-calendar-check-line input-icon"></i>
+              <input type="date" id="edit-end" name="end_date" class="form-input"
+                     value="{{ activity[4].strftime('%Y-%m-%d') if activity and activity[4] else '' }}" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Registration section -->
+        <div class="reg-section">
+          <p class="form-label" style="margin-bottom:12px;">Registration Window</p>
+          <div class="form-row" style="margin-bottom:8px;">
+            <div class="form-group">
+              <label class="form-label" for="edit-reg-open">Opens</label>
+              <div class="input-wrap">
+                <i class="ri-door-open-line input-icon"></i>
+                <input type="datetime-local" id="edit-reg-open" name="reg_open" class="form-input"
+                       value="{{ activity[6].strftime('%Y-%m-%dT%H:%M') if activity and activity[6] else '' }}" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="edit-reg-close">Closes</label>
+              <div class="input-wrap">
+                <i class="ri-door-closed-line input-icon"></i>
+                <input type="datetime-local" id="edit-reg-close" name="reg_close" class="form-input"
+                       value="{{ activity[7].strftime('%Y-%m-%dT%H:%M') if activity and activity[7] else '' }}" />
+              </div>
+            </div>
+          </div>
+          <p class="form-hint" style="margin-bottom:10px;">
+            <i class="ri-information-line"></i>
+            Editing these dates updates the registration window. Volunteers already applied will not be affected.
+          </p>
+
+          {% if not is_reg_open %}
+            <div class="reopen-toggle-row">
+              <label class="toggle-switch">
+                <input type="checkbox" id="reopenToggle" onchange="toggleReopenFields()" />
+                <span class="toggle-track"></span>
+              </label>
+              <span class="form-label">Reopen Registration</span>
+            </div>
+            <div class="reopen-fields-wrap" id="reopenFieldsWrap">
+              <div class="form-row" style="margin-top:12px;">
+                <div class="form-group">
+                  <label class="form-label" for="new-reg-open">New Open Date</label>
+                  <div class="input-wrap">
+                    <i class="ri-door-open-line input-icon"></i>
+                    <input type="datetime-local" id="new-reg-open" name="new_reg_open" class="form-input" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="new-reg-close">New Close Date</label>
+                  <div class="input-wrap">
+                    <i class="ri-door-closed-line input-icon"></i>
+                    <input type="datetime-local" id="new-reg-close" name="new_reg_close" class="form-input" />
+                  </div>
+                </div>
+              </div>
+              <p class="reopen-note">
+                <i class="ri-alert-line"></i>
+                Reopening registration will allow new volunteers to apply. Existing applicants' statuses will not change.
+              </p>
+            </div>
+          {% endif %}
+        </div>
+
+      </form>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-modal-cancel" onclick="closeEditModal()">Cancel</button>
+      <button class="btn-modal-save" onclick="document.getElementById('editActivityForm').submit()">
+        <i class="ri-save-line"></i> Save Changes
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════ DELETE MODAL ══════════════════════════ -->
+<div class="modal-overlay" id="deleteModal" onclick="if(event.target===this)closeDeleteModal()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" style="max-width:420px;">
+    <div class="modal-head">
+      <div class="modal-title" id="deleteModalTitle">Delete Activity</div>
+      <button class="btn-close" onclick="closeDeleteModal()" aria-label="Close"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <div class="delete-modal-icon"><i class="ri-delete-bin-6-line"></i></div>
+      <p class="delete-modal-title">Delete "{{ activity[0] if activity else 'this activity' }}"?</p>
+      <p class="delete-modal-desc">
+        This will permanently remove the activity, all associated positions, and all volunteer registrations.
+        This action <strong>cannot be undone</strong>.
+      </p>
+      <div class="delete-modal-warn">
+        <i class="ri-alert-line"></i>
+        All volunteer data, assignments, and attendance records will be permanently deleted.
+      </div>
+      <p class="form-label" style="text-align:left;margin-bottom:6px;">
+        Type <strong>{{ activity[0] if activity else '' }}</strong> to confirm:
+      </p>
+      <input type="text" class="delete-confirm-input" id="deleteConfirmInput"
+             placeholder="Type activity name…"
+             oninput="checkDeleteConfirm(this)" autocomplete="off" />
+      <form method="POST" action="{{ url_for('organization.delete_activity', activity_id=activity_id) }}">
+        <button type="submit" class="btn-delete-confirm" id="deleteConfirmBtn" disabled>
+          <i class="ri-delete-bin-6-line"></i> Permanently Delete
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════ JAVASCRIPT ══════════════════════════ -->
+<script>
+/* ── Sidebar ── */
+function openSidebar() {
+  const sb = document.querySelector('.sidebar');
+  const bd = document.getElementById('sidebarBackdrop');
+  if (sb) sb.classList.add('open');
+  if (bd) bd.classList.add('open');
+}
+function closeSidebar() {
+  const sb = document.querySelector('.sidebar');
+  const bd = document.getElementById('sidebarBackdrop');
+  if (sb) sb.classList.remove('open');
+  if (bd) bd.classList.remove('open');
+}
+document.getElementById('menuToggle').addEventListener('click', openSidebar);
+
+/* ── Theme ── */
+function applyTheme(m) {
+  const html = document.documentElement;
+  const icon = document.getElementById('themeIcon');
+  if (m === 'light') {
+    html.classList.add('light');
+    if (icon) { icon.className = 'ri-sun-line'; }
+  } else {
+    html.classList.remove('light');
+    if (icon) { icon.className = 'ri-moon-line'; }
+  }
+}
+applyTheme(localStorage.getItem('vh-theme') || 'dark');
+document.getElementById('themeToggle').addEventListener('click', function() {
+  const isLight = document.documentElement.classList.contains('light');
+  const next = isLight ? 'dark' : 'light';
+  localStorage.setItem('vh-theme', next);
+  applyTheme(next);
+});
+
+/* ── Tab switching ── */
+const MAIN_PANELS = ['applications', 'assignment', 'approval', 'overview'];
+function switchMainTab(tab) {
+  MAIN_PANELS.forEach(function(p) {
+    const panel = document.getElementById('panel-' + p);
+    const btn   = document.getElementById('main-tab-' + p);
+    if (panel) panel.hidden = (p !== tab);
+    if (btn) {
+      btn.classList.toggle('active', p === tab);
+      btn.setAttribute('aria-selected', p === tab ? 'true' : 'false');
+    }
+  });
+}
+
+/* ── Accordion toggle ── */
+function toggleAcc(id) {
+  const head = document.getElementById(id + '-head-' + id.split('-').pop());
+  const body = document.getElementById(id + '-body-' + id.split('-').pop());
+  // Simpler direct selector
+  const acc  = document.getElementById(id);
+  if (!acc) return;
+  const h = acc.querySelector('.pos-acc-head');
+  const b = acc.querySelector('.pos-acc-body');
+  if (!h || !b) return;
+  const isOpen = h.classList.contains('open');
+  h.classList.toggle('open', !isOpen);
+  b.classList.toggle('open', !isOpen);
+}
+
+/* ── Applicant filter ── */
+function filterApplicants() {
+  const q   = document.getElementById('appSearch').value.trim().toLowerCase();
+  const st  = document.getElementById('statusFilter').value.toLowerCase();
+  const pos = document.getElementById('posFilter').value.toLowerCase();
+  const rows = document.querySelectorAll('#applicants-list .vol-row');
+  let vis = 0;
+  rows.forEach(function(row) {
+    const name   = (row.dataset.name   || '').toLowerCase();
+    const email  = (row.dataset.email  || '').toLowerCase();
+    const skills = (row.dataset.skills || '').toLowerCase();
+    const status = (row.dataset.status || '').toLowerCase();
+    const rpos   = (row.dataset.position || '').toLowerCase();
+    const matchQ   = !q  || name.includes(q) || email.includes(q) || skills.includes(q);
+    const matchSt  = !st || status.includes(st);
+    const matchPos = !pos || rpos === pos;
+    const show = matchQ && matchSt && matchPos;
+    row.style.display = show ? '' : 'none';
+    if (show) vis++;
+  });
+  // Sync sidebar badge
+  const sbApps = document.getElementById('sb-apps');
+  if (sbApps) sbApps.textContent = document.querySelectorAll('#applicants-list .vol-row').length;
+}
+
+/* ── Star rating ── */
+function setRating(btn) {
+  const val = parseInt(btn.dataset.val, 10);
+  const form = btn.closest('form');
+  if (!form) return;
+  const stars = form.querySelectorAll('.star-btn');
+  stars.forEach(function(s, i) {
+    s.classList.toggle('on', i < val);
+    const icon = s.querySelector('i');
+    if (icon) icon.className = i < val ? 'ri-star-fill' : 'ri-star-line';
+  });
+  const hidden = form.querySelector('.rating-val');
+  if (hidden) hidden.value = val;
+}
+
+/* ── Scroll reveal ── */
+(function() {
+  const targets = document.querySelectorAll('.vol-row, .stat-card, .position-accordion');
+  targets.forEach(function(el) {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(12px)';
+    el.style.transition = 'opacity .35s ease, transform .35s ease';
+  });
+  const observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(e) {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.08 });
+  targets.forEach(function(el) { observer.observe(el); });
+})();
+
+/* ── Sync sidebar badge on load ── */
+(function() {
+  const count = document.querySelectorAll('#applicants-list .vol-row').length;
+  const el = document.getElementById('sb-apps');
+  if (el) el.textContent = count;
+})();
+
+/* ── Auto-open first assignment accordion ── */
+document.addEventListener('DOMContentLoaded', function() {
+  const firstAcc = document.querySelector('#panel-assignment .position-accordion');
+  if (firstAcc) {
+    const h = firstAcc.querySelector('.pos-acc-head');
+    const b = firstAcc.querySelector('.pos-acc-body');
+    if (h && b) { h.classList.add('open'); b.classList.add('open'); }
+  }
+});
+
+/* ── Edit modal ── */
+function openEditModal() {
+  document.getElementById('editModal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+function closeEditModal() {
+  document.getElementById('editModal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+/* ── Delete modal ── */
+const DELETE_NAME = {{ (activity[0] if activity else '') | tojson }};
+
+function openDeleteModal() {
+  const m = document.getElementById('deleteModal');
+  m.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  const inp = document.getElementById('deleteConfirmInput');
+  if (inp) { inp.value = ''; }
+  document.getElementById('deleteConfirmBtn').disabled = true;
+  setTimeout(function() { if (inp) inp.focus(); }, 300);
+}
+function closeDeleteModal() {
+  document.getElementById('deleteModal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+function checkDeleteConfirm(input) {
+  const btn = document.getElementById('deleteConfirmBtn');
+  if (btn) btn.disabled = (input.value.trim() !== DELETE_NAME);
+}
+
+/* Escape key closes modals */
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    if (document.getElementById('editModal').style.display   === 'flex') closeEditModal();
+    if (document.getElementById('deleteModal').style.display === 'flex') closeDeleteModal();
+  }
+});
+
+/* ── Reopen toggle ── */
+function toggleReopenFields() {
+  const tog  = document.getElementById('reopenToggle');
+  const wrap = document.getElementById('reopenFieldsWrap');
+  if (!wrap) return;
+  wrap.classList.toggle('visible', tog && tog.checked);
+}
+</script>
+
+</body>
+</html>

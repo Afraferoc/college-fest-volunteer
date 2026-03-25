@@ -1,0 +1,50 @@
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-brand">🚀 Volunteer Hub</div>
+      <p class="footer-desc">
+        A modern fest management system connecting passionate volunteers with impactful organizations. Built for final-year B.Tech project.
+      </p>
+      <div class="social-icons">
+        <div class="social-icon" title="GitHub">🐙</div>
+        <div class="social-icon" title="LinkedIn">💼</div>
+        <div class="social-icon" title="Twitter">🐦</div>
+        <div class="social-icon" title="Email">✉️</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="footer-heading">Platform</div>
+      <ul class="footer-links">
+        <li><a href="{{ url_for('index') }}">Home</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="{{ url_for('auth.login') }}">Login</a></li>
+        <li><a href="{{ url_for('auth.register') }}">Register</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <div class="footer-heading">Roles</div>
+      <ul class="footer-links">
+        <li><a href="#">Volunteers</a></li>
+        <li><a href="#">Organizations</a></li>
+        <li><a href="{{ url_for('admin.login') }}">Admin</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <div class="footer-heading">Legal</div>
+      <ul class="footer-links">
+        <li><a href="#">Privacy Policy</a></li>
+        <li><a href="#">Terms of Use</a></li>
+        <li><a href="#">Contact</a></li>
+        <li><a href="#">About</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <span>© {{ 2025 }} Volunteer Hub. All rights reserved.</span>
+    <span>Made with ❤️ for Fest Management</span>
+  </div>
+</footer>

@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}Create Activity{% endblock %}
+
+{% block content %}
+<div class="layout">
+  {% include 'organization/sidebar.html' %}
+
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-title">Create New Activity</div>
+      <div class="page-subtitle">Set up a volunteering opportunity for your fest</div>
+    </div>
+
+    <div class="card card-lg" style="max-width:720px;">
+      <form action="{{ url_for('organization.create_activity') }}" method="POST" data-validate>
+
+        <!-- Basic Info -->
+        <div class="section-title mb-md" style="font-size:0.95rem;">📝 Basic Information</div>
+
+        <div class="form-group">
+          <label for="title">Activity Title</label>
+          <input type="text" id="title" name="title" class="form-control" placeholder="e.g. Photography Team for Cultural Night" required value="{{ request.form.get('title', '') }}">
+          <div class="form-error" id="title-error"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description</label>
+          <textarea id="description" name="description" class="form-control" style="min-height:120px;" placeholder="Describe the activity, requirements, and what volunteers will do..." required>{{ request.form.get('description', '') }}</textarea>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div class="form-group">
+            <label for="date">Date</label>
+            <input type="date" id="date" name="date" class="form-control" required value="{{ request.form.get('date', '') }}">
+          </div>
+          <div class="form-group">
+            <label for="time">Time</label>
+            <input type="time" id="time" name="time" class="form-control" value="{{ request.form.get('time', '') }}">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="location">Location / Venue</label>
+          <input type="text" id="location" name="location" class="form-control" placeholder="e.g. Main Auditorium, College Campus" value="{{ request.form.get('location', '') }}">
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Roles -->
+        <div class="section-title mb-md" style="font-size:0.95rem;">🎭 Volunteer Roles</div>
+        <p class="text-muted mb-md" style="font-size:0.875rem;">Define specific roles and how many volunteers you need for each.</p>
+
+        <div id="rolesContainer">
+          <!-- Default first role -->
+          <div class="role-input-row">
+            <input type="text" name="role_name[]" class="form-control" placeholder="Role name (e.g. Photographer)" required value="{{ request.form.getlist('role_name[]')[0] if request.form.getlist('role_name[]') else '' }}">
+            <input type="number" name="role_count[]" class="form-control" placeholder="Count" style="max-width:100px;" min="1" required value="{{ request.form.getlist('role_count[]')[0] if request.form.getlist('role_count[]') else '' }}">
+            <button type="button" class="btn btn-danger btn-sm remove-role" style="flex-shrink:0; padding:10px 12px;">✕</button>
+          </div>
+          {% for i in range(1, request.form.getlist('role_name[]')|length) %}
+          <div class="role-input-row">
+            <input type="text" name="role_name[]" class="form-control" placeholder="Role name" required value="{{ request.form.getlist('role_name[]')[i] }}">
+            <input type="number" name="role_count[]" class="form-control" placeholder="Count" style="max-width:100px;" min="1" required value="{{ request.form.getlist('role_count[]')[i] }}">
+            <button type="button" class="btn btn-danger btn-sm remove-role" style="flex-shrink:0; padding:10px 12px;">✕</button>
+          </div>
+          {% endfor %}
+        </div>
+        <button type="button" class="add-role-btn" id="addRoleBtn">+ Add Another Role</button>
+
+        <div class="divider"></div>
+
+        <!-- Settings -->
+        <div class="section-title mb-md" style="font-size:0.95rem;">⚙️ Settings</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div class="form-group">
+            <label for="deadline">Application Deadline</label>
+            <input type="date" id="deadline" name="deadline" class="form-control" value="{{ request.form.get('deadline', '') }}">
+          </div>
+          <div class="form-group">
+            <label for="status">Status</label>
+            <select id="status" name="status" class="form-control">
+              <option value="open" {% if request.form.get('status') == 'open' %}selected{% endif %}>Open for Applications</option>
+              <option value="closed" {% if request.form.get('status') == 'closed' %}selected{% endif %}>Closed</option>
+              <option value="draft" {% if request.form.get('status') == 'draft' %}selected{% endif %}>Draft</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="requirements">Special Requirements (optional)</label>
+          <textarea id="requirements" name="requirements" class="form-control" placeholder="Any specific skills, dress code, or prerequisites...">{{ request.form.get('requirements', '') }}</textarea>
+        </div>
+
+        <div style="display:flex; gap:12px; margin-top:8px;">
+          <button type="submit" class="btn btn-primary btn-lg">🚀 Publish Activity</button>
+          <a href="{{ url_for('organization.dashboard') }}" class="btn btn-outline btn-lg">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

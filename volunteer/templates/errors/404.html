@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}404 – Page Not Found{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div style="min-height:80vh; display:flex; align-items:center; justify-content:center; text-align:center; padding:40px;">
+  <div>
+    <div style="font-size:6rem; line-height:1; margin-bottom:16px;">🌌</div>
+    <h1 style="font-family:'Syne',sans-serif; font-weight:800; font-size:5rem; color:var(--text-muted); line-height:1;">404</h1>
+    <p style="font-size:1.1rem; color:var(--text-secondary); margin:12px 0 32px;">Oops! This page drifted into deep space.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary btn-lg">← Back to Home</a>
+  </div>
+</div>
+{% endblock %}

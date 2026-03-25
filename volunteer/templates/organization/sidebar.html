@@ -1,0 +1,83 @@
+{# ═══════════════════════════════════════════════════════════════
+   sidebar.html  —  shared include for all VolunteerHub org pages
+   Variables expected: org_name, org_picture, sidebar_active (optional), activity_id (optional)
+═══════════════════════════════════════════════════════════════ #}
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <a href="/" class="brand">Volunteer<span>Hub</span></a>
+  </div>
+
+  <nav class="sidebar-nav">
+    <span class="nav-group-label">Main</span>
+    <a href="/organization/dashboard"
+       class="nav-item {% if sidebar_active == 'dashboard' %}active{% endif %}">
+      <i class="ri-dashboard-3-line"></i> Dashboard
+    </a>
+    <a href="/organization/dashboard#create-section"
+       class="nav-item {% if sidebar_active == 'create' %}active{% endif %}">
+      <i class="ri-add-circle-line"></i> Create Activity
+    </a>
+    <a href="/organization/dashboard#activities-section"
+       class="nav-item {% if sidebar_active == 'activities' %}active{% endif %}">
+      <i class="ri-calendar-event-line"></i> Your Activities
+      <span class="nav-badge" id="sb-acts">0</span>
+    </a>
+
+    {% if activity_id %}
+    <span class="nav-group-label">This Activity</span>
+    <button class="nav-item {% if sidebar_active == 'applications' %}active{% endif %}"
+            onclick="switchMainTab && switchMainTab('applications')">
+      <i class="ri-group-line"></i> Applications
+      <span class="nav-badge" id="sb-apps">0</span>
+    </button>
+    <button class="nav-item {% if sidebar_active == 'assignment' %}active{% endif %}"
+            onclick="switchMainTab && switchMainTab('assignment')">
+      <i class="ri-award-line"></i> Assignment
+    </button>
+    <button class="nav-item {% if sidebar_active == 'approval' %}active{% endif %}"
+            onclick="switchMainTab && switchMainTab('approval')">
+      <i class="ri-shield-check-line"></i> Approval
+    </button>
+    <button class="nav-item {% if sidebar_active == 'overview' %}active{% endif %}"
+            onclick="switchMainTab && switchMainTab('overview')">
+      <i class="ri-pie-chart-line"></i> Overview
+    </button>
+    {% else %}
+    <span class="nav-group-label">Organization</span>
+    <button class="nav-item" onclick="openModal('photo')">
+      <i class="ri-image-edit-line"></i> Update Logo
+    </button>
+    <button class="nav-item" onclick="openModal('details')">
+      <i class="ri-information-line"></i> Edit Details
+    </button>
+    <button class="nav-item" onclick="openModal('password')">
+      <i class="ri-lock-password-line"></i> Change Password
+    </button>
+    {% endif %}
+
+    <span class="nav-group-label">Account</span>
+    <a href="/logout" class="nav-item nav-item-danger">
+      <i class="ri-logout-box-r-line"></i> Logout
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-org" onclick="window.location='/organization/dashboard'">
+      <div class="sidebar-org-avatar">
+        {% if org_picture %}
+          <img src="{{ url_for('static', filename='uploads/avatars/' ~ org_picture) }}" alt="" />
+        {% else %}
+          {{ org_name[:2] | upper }}
+        {% endif %}
+      </div>
+      <div>
+        <div class="sidebar-org-name">{{ org_name }}</div>
+        <div class="sidebar-org-role">Organization</div>
+      </div>
+      <i class="ri-arrow-right-s-line" style="color:var(--muted);font-size:15px;margin-left:auto;"></i>
+    </div>
+  </div>
+</aside>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
